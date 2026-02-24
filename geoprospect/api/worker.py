@@ -5,7 +5,7 @@ from datetime import datetime
 from pathlib import Path
 
 from geoprospect.api.database import SessionLocal
-from geoprospect.api.models import Job
+from geoprospect.api.models import Job, JobStatus
 from geoprospect.api import progress as prog
 from geoprospect.config.schema import AppConfig
 from geoprospect.core.orchestrator import Orchestrator
@@ -20,19 +20,19 @@ from geoprospect.ranking.engine import RankingStage
 logger = logging.getLogger(__name__)
 
 STAGES = [
-    "downloading", "preprocessing", "spectral",
-    "structural", "prospectivity", "ranking",
+    JobStatus.DOWNLOADING, JobStatus.PREPROCESSING, JobStatus.SPECTRAL,
+    JobStatus.STRUCTURAL, JobStatus.PROSPECTIVITY, JobStatus.RANKING,
 ]
 
 
-def _set_status(job_id: str, status: str, error: str | None = None) -> None:
+def _set_status(job_id: str, status: JobStatus, error: str | None = None) -> None:
     db = SessionLocal()
     try:
         job = db.get(Job, job_id)
         if job:
             job.status = status
             job.error = error
-            if status in ("complete", "failed"):
+            if status in (JobStatus.COMPLETE, JobStatus.FAILED):
                 job.completed_at = datetime.utcnow()
             db.commit()
     finally:
@@ -42,7 +42,7 @@ def _set_status(job_id: str, status: str, error: str | None = None) -> None:
 def run_job(job_id: str, config_dict: dict) -> None:
     """Entry point called by FastAPI BackgroundTasks (runs in thread pool)."""
     try:
-        _set_status(job_id, "downloading")
+        _set_status(job_id, JobStatus.DOWNLOADING)
         prog.push(job_id, "downloading", "running")
 
         cfg_dict = dict(config_dict)
@@ -66,7 +66,7 @@ def run_job(job_id: str, config_dict: dict) -> None:
             dem_fetcher = DEMFetcher(output_dir=raw_dir)
             dem_fetcher.download_for_bbox(tuple(cfg.aoi.bbox))
 
-        _set_status(job_id, "preprocessing")
+        _set_status(job_id, JobStatus.PREPROCESSING)
         prog.push(job_id, "preprocessing", "running")
 
         band_stack_path = interim_dir / "bands_stack.tif"
@@ -81,14 +81,14 @@ def run_job(job_id: str, config_dict: dict) -> None:
         orch = Orchestrator(output_dir=out_dir, force=False)
 
         # Spectral indices
-        _set_status(job_id, "spectral")
+        _set_status(job_id, JobStatus.SPECTRAL)
         prog.push(job_id, "spectral", "running")
         indices_dir = out_dir / "indices"
         orch.run_stage(SpectralIndexStage(output_dir=indices_dir, band_stack_path=band_stack_path))
         prog.push(job_id, "spectral", "complete")
 
         # Structural
-        _set_status(job_id, "structural")
+        _set_status(job_id, JobStatus.STRUCTURAL)
         prog.push(job_id, "structural", "running")
         structural_dir = out_dir / "structural"
         dem_files = list((raw_dir / "dem").glob("*.hgt")) if (raw_dir / "dem").exists() else []
@@ -101,7 +101,7 @@ def run_job(job_id: str, config_dict: dict) -> None:
         prog.push(job_id, "structural", "complete")
 
         # Prospectivity
-        _set_status(job_id, "prospectivity")
+        _set_status(job_id, JobStatus.PROSPECTIVITY)
         prog.push(job_id, "prospectivity", "running")
         orch.run_stage(ProspectivityStage(
             output_dir=out_dir, indices_dir=indices_dir,
@@ -110,7 +110,7 @@ def run_job(job_id: str, config_dict: dict) -> None:
         prog.push(job_id, "prospectivity", "complete")
 
         # Ranking
-        _set_status(job_id, "ranking")
+        _set_status(job_id, JobStatus.RANKING)
         prog.push(job_id, "ranking", "running")
         orch.run_stage(RankingStage(
             output_dir=out_dir,
@@ -119,10 +119,10 @@ def run_job(job_id: str, config_dict: dict) -> None:
         ))
         prog.push(job_id, "ranking", "complete")
 
-        _set_status(job_id, "complete")
+        _set_status(job_id, JobStatus.COMPLETE)
         prog.push(job_id, "pipeline", "complete")
 
     except Exception as exc:
         logger.exception(f"Job {job_id} failed: {exc}")
-        _set_status(job_id, "failed", error=str(exc))
+        _set_status(job_id, JobStatus.FAILED, error=str(exc))
         prog.push(job_id, "pipeline", "failed", message=str(exc))
