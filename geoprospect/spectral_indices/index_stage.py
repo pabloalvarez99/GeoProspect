@@ -37,7 +37,10 @@ class SpectralIndexStage(BaseProcessor):
             profile = src.profile.copy()
             height, width = src.height, src.width
 
-        profile.update(count=1, dtype=rasterio.float32, driver="GTiff")
+        profile.update(
+            count=1, dtype=rasterio.float32, driver="GTiff",
+            tiled=True, blockxsize=_CHUNK, blockysize=_CHUNK,
+        )
 
         output_paths = {
             "ndvi": self.output_dir / "ndvi.tif",

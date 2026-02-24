@@ -36,6 +36,9 @@ def stack_bands(
         driver="GTiff",
         height=target_shape[0],
         width=target_shape[1],
+        tiled=True,
+        blockxsize=_CHUNK,
+        blockysize=_CHUNK,
     )
 
     with rasterio.open(output_path, "w", **profile) as dst:
