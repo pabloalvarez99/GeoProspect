@@ -139,4 +139,5 @@ def run_job(job_id: str, config_json: str, data_dir: str) -> None:
             prog.push(job_id, "pipeline", "failed", message=str(exc))
         finally:
             db.commit()
-    prog.push(job_id, "pipeline", "complete")
+    if job.status == JobStatus.COMPLETE:
+        prog.push(job_id, "pipeline", "complete")
