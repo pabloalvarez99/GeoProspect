@@ -14,7 +14,7 @@ def compute_hillshade(
     cell_size: pixel size in metres
     Returns float32 array [0, 255].
     """
-    dem = dem.astype(np.float64)
+    dem = dem.astype(np.float32)
     az_rad = np.radians(360.0 - azimuth + 90.0)
     alt_rad = np.radians(altitude)
 
@@ -36,6 +36,15 @@ def compute_multidirectional_hillshade(
     altitude: float = 45.0,
     cell_size: float = 30.0,
 ) -> np.ndarray:
-    """Average hillshade from multiple azimuths to enhance lineament visibility."""
-    shades = [compute_hillshade(dem, az, altitude, cell_size) for az in azimuths]
-    return np.mean(shades, axis=0).astype(np.float32)
+    """Average hillshade from multiple azimuths to enhance lineament visibility.
+    Computes incrementally to avoid holding all shade arrays in memory at once.
+    """
+    n = len(azimuths)
+    result: np.ndarray | None = None
+    for az in azimuths:
+        shade = compute_hillshade(dem, az, altitude, cell_size)
+        if result is None:
+            result = shade / n
+        else:
+            result += shade / n
+    return result.astype(np.float32) if result is not None else np.zeros_like(dem, dtype=np.float32)
