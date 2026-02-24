@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sse_starlette.sse import EventSourceResponse
 from sqlalchemy.orm import Session
 
-from geoprospect.api.deps import get_db, get_current_user
+from geoprospect.api.deps import get_db, get_current_user_sse as get_current_user
 from geoprospect.api.models import Job, User
 from geoprospect.api import progress as prog
 

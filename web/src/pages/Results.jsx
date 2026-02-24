@@ -1,3 +1,62 @@
+import { useParams, useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { fetchJob } from '../api/jobs'
+import ProgressStream from '../components/ProgressStream'
+import MapViewer from '../components/MapViewer'
+import TargetTable from '../components/TargetTable'
+
 export default function Results() {
-  return <div className="p-8">Results — coming soon</div>
+  const { id } = useParams()
+  const nav = useNavigate()
+  const { data: job, refetch } = useQuery({
+    queryKey: ['job', id],
+    queryFn: () => fetchJob(id),
+    refetchInterval: (data) =>
+      data?.status === 'complete' || data?.status === 'failed' ? false : 3000,
+  })
+
+  if (!job) return <div className="p-8 text-gray-400">Loading…</div>
+
+  const isRunning = !['complete', 'failed'].includes(job.status)
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <header className="flex items-center justify-between p-4 bg-gray-900 border-b border-gray-800">
+        <div className="flex items-center gap-3">
+          <button onClick={() => nav('/dashboard')} className="text-gray-400 hover:text-white">← Dashboard</button>
+          <h1 className="font-bold">{job.name}</h1>
+          <span className={`text-xs px-2 py-0.5 rounded-full text-white ${
+            job.status === 'complete' ? 'bg-emerald-600' :
+            job.status === 'failed' ? 'bg-red-600' :
+            'bg-yellow-600'
+          }`}>
+            {job.status}
+          </span>
+        </div>
+        {job.status === 'complete' && (
+          <button onClick={() => nav(`/compare/${id}/`)} className="text-sm text-emerald-400 hover:text-emerald-300">
+            Compare →
+          </button>
+        )}
+      </header>
+
+      <div className="flex flex-1 overflow-hidden">
+        {isRunning ? (
+          <div className="m-auto w-80">
+            <ProgressStream jobId={id} onComplete={refetch} />
+          </div>
+        ) : job.status === 'complete' ? (
+          <>
+            <MapViewer jobId={id} />
+            <TargetTable jobId={id} />
+          </>
+        ) : (
+          <div className="m-auto text-red-400 p-8">
+            <p className="font-semibold">Pipeline failed</p>
+            <p className="text-sm mt-2">{job.error}</p>
+          </div>
+        )}
+      </div>
+    </div>
+  )
 }

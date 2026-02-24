@@ -1,4 +1,5 @@
-from fastapi import Depends, HTTPException, status
+from typing import Optional
+from fastapi import Depends, HTTPException, Query, status
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError
 from sqlalchemy.orm import Session
@@ -33,5 +34,28 @@ def get_current_user(
         raise credentials_exc
     user = db.query(User).filter(User.username == username).first()
     if user is None:
+        raise credentials_exc
+    return user
+
+
+async def get_current_user_sse(
+    token_header: Optional[str] = Depends(oauth2_scheme),
+    token: Optional[str] = Query(default=None),
+    db: Session = Depends(get_db),
+) -> User:
+    """Accepts JWT from Authorization header OR ?token= query param (required for EventSource)."""
+    raw = token or token_header
+    if not raw:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
+    credentials_exc = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate credentials",
+    )
+    try:
+        username = auth_module.decode_token(raw)
+    except JWTError:
+        raise credentials_exc
+    user = db.query(User).filter(User.username == username).first()
+    if not user:
         raise credentials_exc
     return user
