@@ -3,13 +3,12 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
 from sqlalchemy.orm import Session
 
+from geoprospect.api.config import DATA_DIR
 from geoprospect.api.deps import get_db, get_current_user
 from geoprospect.api.models import Job, User
 from geoprospect.api.schemas import JobCreate, JobResponse
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
-
-DATA_BASE = Path("data/jobs")
 
 
 def _build_config_dict(req: JobCreate) -> dict:
@@ -53,13 +52,13 @@ def create_job(
     job = Job(
         name=req.name,
         config=json.dumps(config_dict),
-        data_dir=str(DATA_BASE / "placeholder"),  # updated after we have the ID
+        data_dir=str(DATA_DIR / "placeholder"),  # updated after we have the ID
     )
     db.add(job)
     db.commit()
     db.refresh(job)
     # Set real data_dir now we have the ID
-    job.data_dir = str(DATA_BASE / job.id)
+    job.data_dir = str(DATA_DIR / job.id)
     db.commit()
     background_tasks.add_task(run_job, job.id, config_dict)
     return job

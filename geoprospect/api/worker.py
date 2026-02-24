@@ -4,6 +4,7 @@ import logging
 from datetime import datetime
 from pathlib import Path
 
+from geoprospect.api.config import DATA_DIR
 from geoprospect.api.database import SessionLocal
 from geoprospect.api.models import Job, JobStatus
 from geoprospect.api import progress as prog
@@ -46,7 +47,7 @@ def run_job(job_id: str, config_dict: dict) -> None:
         prog.push(job_id, "downloading", "running")
 
         cfg_dict = dict(config_dict)
-        data_dir = Path("data/jobs") / job_id
+        data_dir = DATA_DIR / job_id
         cfg_dict["export"]["output_dir"] = str(data_dir / "outputs")
         cfg = AppConfig.model_validate(cfg_dict)
 
