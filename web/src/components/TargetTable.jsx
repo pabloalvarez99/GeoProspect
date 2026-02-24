@@ -1,3 +1,47 @@
+import { useQuery } from '@tanstack/react-query'
+import { fetchTargets } from '../api/jobs'
+
 export default function TargetTable({ jobId }) {
-  return <div className="w-72 bg-gray-900 p-4 text-gray-500 text-sm">Targets — Task 14</div>
+  const { data } = useQuery({
+    queryKey: ['targets', jobId],
+    queryFn: () => fetchTargets(jobId),
+  })
+
+  const features = data?.features || []
+
+  return (
+    <div className="w-72 bg-gray-900 border-l border-gray-800 flex flex-col">
+      <div className="p-4 border-b border-gray-800">
+        <h3 className="font-semibold text-sm">Exploration Targets</h3>
+        <p className="text-xs text-gray-400 mt-1">{features.length} zones identified</p>
+      </div>
+      <div className="overflow-y-auto flex-1">
+        {features.map((f, i) => {
+          const p = f.properties
+          return (
+            <div key={i} className="px-4 py-3 border-b border-gray-800 hover:bg-gray-800 cursor-pointer">
+              <div className="flex justify-between items-center">
+                <span className="text-sm font-medium">Target #{p.rank}</span>
+                <span className="text-xs bg-emerald-800 text-emerald-300 px-1.5 py-0.5 rounded">
+                  {p.score_mean?.toFixed(3)}
+                </span>
+              </div>
+              <p className="text-xs text-gray-400 mt-1">{p.area_ha?.toFixed(1)} ha</p>
+              <p className="text-xs text-gray-500">
+                X: {p.x_centroid?.toFixed(0)} Y: {p.y_centroid?.toFixed(0)}
+              </p>
+            </div>
+          )
+        })}
+      </div>
+      <div className="p-3 border-t border-gray-800">
+        <a
+          href={`/api/jobs/${jobId}/download/excel`}
+          className="block w-full text-center text-xs bg-gray-700 hover:bg-gray-600 rounded py-2 transition"
+        >
+          ⬇ Download Excel
+        </a>
+      </div>
+    </div>
+  )
 }
