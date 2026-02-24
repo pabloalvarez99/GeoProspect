@@ -1,5 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from geoprospect.api.database import engine, Base
+import geoprospect.api.models  # noqa: F401 — registers models
 
 app = FastAPI(title="GeoProspect API", version="0.1.0")
 
@@ -10,6 +12,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.on_event("startup")
+def create_tables():
+    Base.metadata.create_all(bind=engine)
 
 
 @app.get("/api/health")
