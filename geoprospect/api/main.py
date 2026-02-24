@@ -33,7 +33,20 @@ app.include_router(config_routes.router)
 
 @app.on_event("startup")
 def create_tables():
+    from passlib.context import CryptContext
+    from geoprospect.api.database import SessionLocal
+    from geoprospect.api.models import User
+
     Base.metadata.create_all(bind=engine)
+
+    # Seed default admin if no users exist (credentials from env or defaults)
+    admin_user = os.getenv("ADMIN_USERNAME", "admin")
+    admin_pass = os.getenv("ADMIN_PASSWORD", "admin123")
+    with SessionLocal() as db:
+        if not db.query(User).first():
+            pwd = CryptContext(schemes=["bcrypt"], deprecated="auto")
+            db.add(User(username=admin_user, hashed_password=pwd.hash(admin_pass), is_active=True))
+            db.commit()
 
 
 @app.get("/api/health")
