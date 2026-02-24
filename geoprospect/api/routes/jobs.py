@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
 from sqlalchemy.orm import Session
 
@@ -49,17 +50,18 @@ def create_job(
 ):
     from geoprospect.api.worker import run_job  # avoid circular import
     config_dict = _build_config_dict(req)
+    job_id = str(uuid4())
+    data_dir = str(DATA_DIR / job_id)
+    Path(data_dir).mkdir(parents=True, exist_ok=True)
     job = Job(
+        id=job_id,
         name=req.name,
         config=json.dumps(config_dict),
-        data_dir=str(DATA_DIR / "placeholder"),  # updated after we have the ID
+        data_dir=data_dir,
     )
     db.add(job)
     db.commit()
     db.refresh(job)
-    # Set real data_dir now we have the ID
-    job.data_dir = str(DATA_DIR / job.id)
-    db.commit()
     background_tasks.add_task(run_job, job.id, config_dict)
     return job
 
