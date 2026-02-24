@@ -3,9 +3,13 @@ from __future__ import annotations
 import gc
 import json
 import logging
+import os
 import traceback
 from datetime import datetime
 from pathlib import Path
+
+# Limit GDAL block cache to 64 MB so it doesn't consume most of Railway's 512 MB
+os.environ.setdefault("GDAL_CACHEMAX", "64")
 
 from geoprospect.api.config import DATA_DIR
 from geoprospect.api.database import SessionLocal
@@ -89,7 +93,12 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db) -> None:
     indices_dir = out_dir / "indices"
     orch.run_stage(SpectralIndexStage(output_dir=indices_dir, band_stack_path=band_stack_path))
     prog.push(job.id, "spectral", "complete")
-    gc.collect()  # release spectral numpy arrays before structural
+    gc.collect()
+    try:
+        from osgeo import gdal
+        gdal.VSICurlClearCache()
+    except Exception:
+        pass
 
     # Structural
     _set_status(job.id, JobStatus.STRUCTURAL)
