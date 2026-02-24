@@ -1,5 +1,6 @@
 """Runs the GeoProspect pipeline in a background thread."""
 from __future__ import annotations
+import gc
 import json
 import logging
 import traceback
@@ -88,6 +89,7 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db) -> None:
     indices_dir = out_dir / "indices"
     orch.run_stage(SpectralIndexStage(output_dir=indices_dir, band_stack_path=band_stack_path))
     prog.push(job.id, "spectral", "complete")
+    gc.collect()  # release spectral numpy arrays before structural
 
     # Structural
     _set_status(job.id, JobStatus.STRUCTURAL)
@@ -101,6 +103,7 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db) -> None:
             config=cfg.structural,
         ))
     prog.push(job.id, "structural", "complete")
+    gc.collect()  # release structural arrays before prospectivity
 
     # Prospectivity
     _set_status(job.id, JobStatus.PROSPECTIVITY)
