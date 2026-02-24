@@ -3,13 +3,28 @@ import logging
 from pathlib import Path
 import numpy as np
 import rasterio
+from rasterio.crs import CRS
 from rasterio.enums import Resampling
+from rasterio.warp import transform_bounds
 import rasterio.windows
 
 logger = logging.getLogger(__name__)
 
 BAND_ORDER = ["B02", "B04", "B08", "B11", "B12"]
 _CHUNK = 1024  # pixels per side — keeps peak RAM under ~30 MB
+
+
+_WGS84 = CRS.from_epsg(4326)
+
+
+def _reproject_bbox(
+    bbox: tuple[float, float, float, float],
+    dst_crs: CRS,
+) -> tuple[float, float, float, float]:
+    """Reproject bbox from WGS84 to dst_crs if they differ."""
+    if dst_crs and dst_crs != _WGS84:
+        return transform_bounds(_WGS84, dst_crs, *bbox)
+    return bbox
 
 
 def _clamp_window(win: rasterio.windows.Window, full_width: int, full_height: int) -> rasterio.windows.Window:
@@ -50,8 +65,10 @@ def stack_bands(
     with rasterio.open(first_path) as src:
         profile = src.profile.copy()
         if bbox:
+            # bbox arrives in WGS84 (map coordinates); reproject to the band's native CRS
+            bbox_native = _reproject_bbox(bbox, src.crs)
             ref_win = _clamp_window(
-                rasterio.windows.from_bounds(*bbox, transform=src.transform).round_lengths().round_offsets(),
+                rasterio.windows.from_bounds(*bbox_native, transform=src.transform).round_lengths().round_offsets(),
                 src.width, src.height,
             )
             target_shape = (int(ref_win.height), int(ref_win.width))
@@ -66,8 +83,9 @@ def stack_bands(
     for band_name in BAND_ORDER:
         if bbox:
             with rasterio.open(band_paths[band_name]) as src:
+                bbox_native = _reproject_bbox(bbox, src.crs)
                 band_aoi_wins[band_name] = _clamp_window(
-                    rasterio.windows.from_bounds(*bbox, transform=src.transform).round_lengths().round_offsets(),
+                    rasterio.windows.from_bounds(*bbox_native, transform=src.transform).round_lengths().round_offsets(),
                     src.width, src.height,
                 )
         else:
