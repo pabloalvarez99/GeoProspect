@@ -1,1 +1,13 @@
+data/raw/
+data/outputs/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+dist/
+.coverage
+build/
+*.jp2
+*.hgt
+*.hgt.gz
 .worktrees/

@@ -1,0 +1,44 @@
+project:
+  name: "GeoProspect_Coquimbo_2024"
+  crs: "EPSG:32719"
+
+aoi:
+  shapefile: null
+  bbox: null  # [x_min, y_min, x_max, y_max]
+
+sentinel2:
+  tile: "19JCH"
+  date: "2023-10-15"
+  cloud_cover_max: 15
+
+dem:
+  source: "srtm"
+
+spectral_indices:
+  ndvi_vegetation_threshold: 0.3
+
+structural:
+  hillshade_azimuths: [315, 45, 135, 225]
+  canny_sigma: 2.0
+  canny_low_threshold: 0.1
+  canny_high_threshold: 0.3
+  kde_bandwidth: 500
+
+prospectivity:
+  weights:
+    iron_oxide: 0.40
+    clay_mineral: 0.35
+    structural_density: 0.25
+  score_threshold: 0.65
+
+ranking:
+  top_n: 10
+  min_area_ha: 1.0
+
+export:
+  formats: ["qgis", "leapfrog", "datamine", "vulcan", "excel"]
+  output_dir: "data/outputs"
+
+reporting:
+  include_maps: true
+  logo_path: null
