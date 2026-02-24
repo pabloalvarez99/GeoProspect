@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getToken } from '../api/client'
+import { getToken, API_BASE } from '../api/client'
 
 const STAGES = ['downloading', 'preprocessing', 'spectral', 'structural', 'prospectivity', 'ranking']
 
@@ -8,7 +8,7 @@ export default function ProgressStream({ jobId, onComplete }) {
 
   useEffect(() => {
     const token = getToken()
-    const es = new EventSource(`/api/jobs/${jobId}/progress?token=${token}`)
+    const es = new EventSource(`${API_BASE}/jobs/${jobId}/progress?token=${token}`)
 
     es.onmessage = (e) => {
       const data = JSON.parse(e.data)
