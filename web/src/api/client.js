@@ -27,3 +27,5 @@ export async function login(username, password) {
   if (!res.ok) throw new Error('Invalid credentials')
   return res.json()
 }
+
+export const fetchConfig = () => apiFetch('/config')

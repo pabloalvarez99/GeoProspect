@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { createJob } from '../api/jobs'
+import { fetchConfig } from '../api/client'
 
-const DEFAULT = {
+const FALLBACK = {
   name: '',
   tile: '19JCH',
   date: '2023-10-15',
@@ -58,9 +60,28 @@ function WeightsStep({ form, setForm }) {
 
 export default function NewAnalysisWizard({ onClose, onCreated }) {
   const [step, setStep] = useState(0)
-  const [form, setForm] = useState(DEFAULT)
+  const [form, setForm] = useState(FALLBACK)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  const { data: cfg } = useQuery({ queryKey: ['config'], queryFn: fetchConfig })
+
+  // Apply backend config defaults when they arrive (only on initial load)
+  useEffect(() => {
+    if (!cfg) return
+    setForm(f => ({
+      ...f,
+      tile: cfg.default_tile ?? f.tile,
+      date: cfg.default_date ?? f.date,
+      bbox: cfg.default_bbox ?? f.bbox,
+      weight_iron: cfg.default_weights?.iron_oxide ?? f.weight_iron,
+      weight_clay: cfg.default_weights?.clay_mineral ?? f.weight_clay,
+      weight_density: cfg.default_weights?.structural_density ?? f.weight_density,
+      score_threshold: cfg.default_score_threshold ?? f.score_threshold,
+      top_n: cfg.default_top_n ?? f.top_n,
+    }))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cfg])
 
   const weightsOk = Math.abs(form.weight_iron + form.weight_clay + form.weight_density - 1.0) < 1e-3
 

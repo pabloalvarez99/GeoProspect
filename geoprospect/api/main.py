@@ -18,11 +18,13 @@ from geoprospect.api.routes import auth as auth_routes
 from geoprospect.api.routes import jobs as jobs_routes
 from geoprospect.api.routes import progress as progress_routes
 from geoprospect.api.routes import layers as layers_routes
+from geoprospect.api.routes import config as config_routes
 
 app.include_router(auth_routes.router)
 app.include_router(jobs_routes.router)
 app.include_router(progress_routes.router)
 app.include_router(layers_routes.router)
+app.include_router(config_routes.router)
 
 
 @app.on_event("startup")
