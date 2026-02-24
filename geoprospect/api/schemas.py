@@ -22,6 +22,7 @@ class JobResponse(BaseModel):
     name: str
     status: str
     error: Optional[str]
+    data_dir: str
     created_at: datetime
     completed_at: Optional[datetime]
 
