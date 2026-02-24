@@ -40,7 +40,7 @@ class StructuralAnalysisStage(BaseProcessor):
             dem, self.config.hillshade_azimuths, cell_size=cell_size
         )
         shade_path = self.output_dir / "hillshade.tif"
-        profile.update(count=1, dtype=rasterio.float32)
+        profile.update(count=1, dtype=rasterio.float32, driver="GTiff")
         with rasterio.open(shade_path, "w", **profile) as dst:
             dst.write(shade, 1)
 

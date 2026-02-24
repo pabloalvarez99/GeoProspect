@@ -83,7 +83,7 @@ class ProspectivityStage(BaseProcessor):
         )
 
         out_path = self.output_dir / "prospectivity.tif"
-        profile.update(count=1, dtype=rasterio.float32)
+        profile.update(count=1, dtype=rasterio.float32, driver="GTiff")
         with rasterio.open(out_path, "w", **profile) as dst:
             dst.write(score, 1)
 
