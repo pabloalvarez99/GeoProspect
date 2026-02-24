@@ -1,0 +1,29 @@
+const BASE = '/api'
+
+export function getToken() {
+  return localStorage.getItem('gp_token')
+}
+
+export function authHeaders() {
+  const t = getToken()
+  return t ? { Authorization: `Bearer ${t}` } : {}
+}
+
+export async function apiFetch(path, options = {}) {
+  const res = await fetch(`${BASE}${path}`, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', ...authHeaders(), ...options.headers },
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }))
+    throw new Error(err.detail || res.statusText)
+  }
+  return res.json()
+}
+
+export async function login(username, password) {
+  const body = new URLSearchParams({ username, password })
+  const res = await fetch(`${BASE}/auth/login`, { method: 'POST', body })
+  if (!res.ok) throw new Error('Invalid credentials')
+  return res.json()
+}
