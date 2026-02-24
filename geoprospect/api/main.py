@@ -45,7 +45,7 @@ def create_tables():
     with SessionLocal() as db:
         if not db.query(User).first():
             pwd = CryptContext(schemes=["bcrypt"], deprecated="auto")
-            db.add(User(username=admin_user, hashed_password=pwd.hash(admin_pass), is_active=True))
+            db.add(User(username=admin_user, hashed_password=pwd.hash(admin_pass)))
             db.commit()
 
 
