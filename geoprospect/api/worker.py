@@ -1,5 +1,6 @@
 """Runs the GeoProspect pipeline in a background thread."""
 from __future__ import annotations
+import json
 import logging
 from datetime import datetime
 from pathlib import Path
@@ -40,19 +41,19 @@ def _set_status(job_id: str, status: JobStatus, error: str | None = None) -> Non
         db.close()
 
 
-def run_job(job_id: str, config_dict: dict) -> None:
+def run_job(job_id: str, config_json: str, data_dir: str) -> None:
     """Entry point called by FastAPI BackgroundTasks (runs in thread pool)."""
     try:
         _set_status(job_id, JobStatus.DOWNLOADING)
         prog.push(job_id, "downloading", "running")
 
-        cfg_dict = dict(config_dict)
-        data_dir = DATA_DIR / job_id
-        cfg_dict["export"]["output_dir"] = str(data_dir / "outputs")
+        cfg_dict = json.loads(config_json)
+        data_dir_path = Path(data_dir)
+        cfg_dict["export"]["output_dir"] = str(data_dir_path / "outputs")
         cfg = AppConfig.model_validate(cfg_dict)
 
-        raw_dir = data_dir / "raw"
-        interim_dir = data_dir / "interim"
+        raw_dir = data_dir_path / "raw"
+        interim_dir = data_dir_path / "interim"
         interim_dir.mkdir(parents=True, exist_ok=True)
 
         # Download Sentinel-2

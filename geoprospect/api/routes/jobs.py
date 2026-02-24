@@ -8,6 +8,7 @@ from geoprospect.api.config import DATA_DIR
 from geoprospect.api.deps import get_db, get_current_user
 from geoprospect.api.models import Job, User
 from geoprospect.api.schemas import JobCreate, JobResponse
+from geoprospect.api.tasks import dispatch_job
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 
@@ -48,7 +49,6 @@ def create_job(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    from geoprospect.api.worker import run_job  # avoid circular import
     config_dict = _build_config_dict(req)
     job_id = str(uuid4())
     data_dir = str(DATA_DIR / job_id)
@@ -62,7 +62,7 @@ def create_job(
     db.add(job)
     db.commit()
     db.refresh(job)
-    background_tasks.add_task(run_job, job.id, config_dict)
+    background_tasks.add_task(dispatch_job, job.id, job.config, job.data_dir)
     return job
 
 
