@@ -16,8 +16,16 @@ def _clamp_window(win: rasterio.windows.Window, full_width: int, full_height: in
     """Clamp a window to the image bounds."""
     col = max(0, int(win.col_off))
     row = max(0, int(win.row_off))
-    w = min(int(win.width), full_width - col)
-    h = min(int(win.height), full_height - row)
+    right = min(int(win.col_off + win.width), full_width)
+    bottom = min(int(win.row_off + win.height), full_height)
+    w = right - col
+    h = bottom - row
+    if w <= 0 or h <= 0:
+        raise ValueError(
+            f"AOI bbox does not intersect the raster extent "
+            f"(window col={win.col_off} row={win.row_off} w={win.width} h={win.height}, "
+            f"raster {full_width}×{full_height})"
+        )
     return rasterio.windows.Window(col, row, w, h)
 
 
