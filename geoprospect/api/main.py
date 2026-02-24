@@ -14,6 +14,11 @@ app.add_middleware(
 )
 
 
+from geoprospect.api.routes import auth as auth_routes
+
+app.include_router(auth_routes.router)
+
+
 @app.on_event("startup")
 def create_tables():
     Base.metadata.create_all(bind=engine)
