@@ -1,18 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { fetchLayers } from '../api/jobs'
 import LayerPanel from './LayerPanel'
 
-export default function MapViewer({ jobId, compareMode = false }) {
+const MapViewer = memo(function MapViewer({ jobId, compareMode = false }) {
   const mapRef = useRef(null)
   const mapInstance = useRef(null)
   const [layers, setLayers] = useState([])
   const [activeLayer, setActiveLayer] = useState('prospectivity')
   const [opacity, setOpacity] = useState(0.8)
 
-  // Initialize map
+  // Re-create map only when jobId changes
   useEffect(() => {
+    if (!mapRef.current) return
     const map = new maplibregl.Map({
       container: mapRef.current,
       style: {
@@ -73,7 +74,7 @@ export default function MapViewer({ jobId, compareMode = false }) {
     return () => map.remove()
   }, [jobId])
 
-  // Swap raster tile source when layer changes
+  // Swap raster tile source when active layer changes (no map reinit)
   useEffect(() => {
     const map = mapInstance.current
     if (!map || !map.getSource('geo-raster')) return
@@ -82,7 +83,7 @@ export default function MapViewer({ jobId, compareMode = false }) {
     ])
   }, [activeLayer, jobId])
 
-  // Update opacity
+  // Update opacity without re-creating map
   useEffect(() => {
     const map = mapInstance.current
     if (!map || !map.getLayer('geo-raster')) return
@@ -103,4 +104,6 @@ export default function MapViewer({ jobId, compareMode = false }) {
       </div>
     </div>
   )
-}
+})
+
+export default MapViewer
