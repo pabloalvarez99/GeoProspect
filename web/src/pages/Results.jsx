@@ -48,7 +48,7 @@ export default function Results() {
       <div className="flex flex-1 overflow-hidden">
         {isRunning ? (
           <div className="m-auto w-80">
-            <ProgressStream jobId={id} onComplete={refetch} />
+            <ProgressStream jobId={id} jobStatus={job.status} onComplete={refetch} />
           </div>
         ) : job.status === 'complete' ? (
           <>

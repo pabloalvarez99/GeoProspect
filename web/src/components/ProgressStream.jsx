@@ -3,8 +3,29 @@ import { getToken, API_BASE } from '../api/client'
 
 const STAGES = ['downloading', 'preprocessing', 'spectral', 'structural', 'prospectivity', 'ranking']
 
-export default function ProgressStream({ jobId, onComplete }) {
-  const [events, setEvents] = useState({})
+/** Derive stage states from the polled job.status so dots survive SSE drops. */
+function statesFromJobStatus(jobStatus) {
+  if (!jobStatus) return {}
+  const idx = STAGES.indexOf(jobStatus)
+  const states = {}
+  STAGES.forEach((s, i) => {
+    if (i < idx) states[s] = 'complete'
+    else if (i === idx) states[s] = 'running'
+  })
+  return states
+}
+
+export default function ProgressStream({ jobId, jobStatus, onComplete }) {
+  const [events, setEvents] = useState(() => statesFromJobStatus(jobStatus))
+
+  // Keep dots in sync with polled job.status (handles SSE reconnects / drops)
+  useEffect(() => {
+    setEvents(prev => {
+      const derived = statesFromJobStatus(jobStatus)
+      // Merge: SSE events take precedence for stages the SSE has spoken about
+      return { ...derived, ...prev }
+    })
+  }, [jobStatus])
 
   useEffect(() => {
     const token = getToken()
@@ -31,7 +52,7 @@ export default function ProgressStream({ jobId, onComplete }) {
           <div key={stage} className="flex items-center gap-3">
             <div className={`w-3 h-3 rounded-full flex-shrink-0 ${
               s === 'complete' ? 'bg-emerald-400' :
-              s === 'running' ? 'bg-yellow-400 animate-pulse' :
+              s === 'running'  ? 'bg-yellow-400 animate-pulse' :
               'bg-gray-700'
             }`} />
             <span className="text-sm capitalize text-gray-300">{stage}</span>
