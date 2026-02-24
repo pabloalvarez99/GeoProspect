@@ -4,18 +4,23 @@ import { fetchJob } from '../api/jobs'
 import ProgressStream from '../components/ProgressStream'
 import MapViewer from '../components/MapViewer'
 import TargetTable from '../components/TargetTable'
+import Spinner from '../components/Spinner'
 
 export default function Results() {
   const { id } = useParams()
   const nav = useNavigate()
-  const { data: job, refetch } = useQuery({
+  const { data: job, isLoading, refetch } = useQuery({
     queryKey: ['job', id],
     queryFn: () => fetchJob(id),
     refetchInterval: (data) =>
       data?.status === 'complete' || data?.status === 'failed' ? false : 3000,
   })
 
-  if (!job) return <div className="p-8 text-gray-400">Loading…</div>
+  if (isLoading) return (
+    <div className="flex items-center justify-center h-screen">
+      <Spinner />
+    </div>
+  )
 
   const isRunning = !['complete', 'failed'].includes(job.status)
 

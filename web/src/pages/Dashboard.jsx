@@ -4,11 +4,12 @@ import { fetchJobs } from '../api/jobs'
 import { useAuth } from '../context/AuthContext'
 import JobCard from '../components/JobCard'
 import NewAnalysisWizard from '../components/NewAnalysisWizard'
+import Spinner from '../components/Spinner'
 
 export default function Dashboard() {
   const [showWizard, setShowWizard] = useState(false)
   const { logout } = useAuth()
-  const { data: jobs = [], refetch } = useQuery({
+  const { data: jobs = [], isLoading, refetch } = useQuery({
     queryKey: ['jobs'],
     queryFn: fetchJobs,
     refetchInterval: 5000,
@@ -31,15 +32,20 @@ export default function Dashboard() {
         </div>
       </header>
 
-      {jobs.length === 0 && (
-        <p className="text-gray-500 text-center mt-20">
-          No analyses yet. Click "New Analysis" to start.
-        </p>
+      {isLoading ? (
+        <div className="flex justify-center mt-20">
+          <Spinner />
+        </div>
+      ) : jobs.length === 0 ? (
+        <div className="text-center py-16 text-gray-500">
+          <p className="text-lg">No analyses yet</p>
+          <p className="text-sm mt-1">Click "+ New Analysis" to get started</p>
+        </div>
+      ) : (
+        <div className="grid gap-4 max-w-2xl mx-auto">
+          {jobs.map(job => <JobCard key={job.id} job={job} />)}
+        </div>
       )}
-
-      <div className="grid gap-4 max-w-2xl mx-auto">
-        {jobs.map(job => <JobCard key={job.id} job={job} />)}
-      </div>
 
       {showWizard && (
         <NewAnalysisWizard
