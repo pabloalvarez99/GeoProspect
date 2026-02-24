@@ -37,6 +37,7 @@ web = [
     "python-multipart>=0.0.9",
     "sse-starlette>=1.6",
     "aiofiles>=23.2",
+    "psycopg2-binary>=2.9",
 ]
 tiles = [
     "rio-tiler>=6.0",

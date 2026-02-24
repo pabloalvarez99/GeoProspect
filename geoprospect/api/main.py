@@ -1,3 +1,4 @@
+import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from geoprospect.api.database import engine, Base
@@ -5,9 +6,12 @@ import geoprospect.api.models  # noqa: F401 — registers models
 
 app = FastAPI(title="GeoProspect API", version="0.1.0")
 
+_origins_env = os.getenv("ALLOWED_ORIGINS", "")
+_origins = [o.strip() for o in _origins_env.split(",") if o.strip()] or ["*"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # tightened in production via env var
+    allow_origins=_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
