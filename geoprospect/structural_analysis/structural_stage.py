@@ -1,5 +1,6 @@
 from __future__ import annotations
 import logging
+import math
 from pathlib import Path
 import numpy as np
 import rasterio
@@ -33,11 +34,18 @@ class StructuralAnalysisStage(BaseProcessor):
             dem = src.read(1).astype(np.float32)
             transform = src.transform
             crs = src.crs.to_string()
-            cell_size = abs(src.transform.a)
+            cell_size_raw = abs(src.transform.a)
             profile = src.profile.copy()
+            # Convert cell size to metres for accurate KDE bandwidth and hillshade slope.
+            # SRTM .hgt files use WGS84 geographic CRS (degrees); projected files are already in metres.
+            if src.crs and src.crs.is_geographic:
+                center_lat = (src.bounds.top + src.bounds.bottom) / 2.0
+                cell_size_m = cell_size_raw * 111_320 * math.cos(math.radians(abs(center_lat)))
+            else:
+                cell_size_m = cell_size_raw
 
         shade = compute_multidirectional_hillshade(
-            dem, self.config.hillshade_azimuths, cell_size=cell_size
+            dem, self.config.hillshade_azimuths, cell_size=cell_size_m
         )
         shade_path = self.output_dir / "hillshade.tif"
         profile.update(count=1, dtype=rasterio.float32, driver="GTiff")
@@ -54,7 +62,7 @@ class StructuralAnalysisStage(BaseProcessor):
         lines_path = self.output_dir / "lineaments.gpkg"
         lines_gdf.to_file(lines_path, driver="GPKG")
 
-        bandwidth_px = self.config.kde_bandwidth / cell_size
+        bandwidth_px = self.config.kde_bandwidth / cell_size_m
         density = compute_lineament_density(edges, bandwidth_px=bandwidth_px)
         density_path = self.output_dir / "structural_density.tif"
         with rasterio.open(density_path, "w", **profile) as dst:
