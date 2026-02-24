@@ -77,11 +77,8 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db) -> None:
     prog.push(job.id, "preprocessing", "running")
 
     band_stack_path = interim_dir / "bands_stack.tif"
-    b02_path = band_paths.get("B02")
-    import rasterio
-    with rasterio.open(b02_path) as src:
-        target_shape = (src.height, src.width)
-    stack_bands(band_paths=band_paths, output_path=band_stack_path, target_shape=target_shape)
+    bbox = tuple(cfg.aoi.bbox) if cfg.aoi.bbox else None
+    stack_bands(band_paths=band_paths, output_path=band_stack_path, bbox=bbox)
     prog.push(job.id, "preprocessing", "complete")
 
     out_dir = Path(cfg.export.output_dir)

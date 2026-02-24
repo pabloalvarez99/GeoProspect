@@ -12,23 +12,58 @@ BAND_ORDER = ["B02", "B04", "B08", "B11", "B12"]
 _CHUNK = 1024  # pixels per side — keeps peak RAM under ~30 MB
 
 
+def _clamp_window(win: rasterio.windows.Window, full_width: int, full_height: int) -> rasterio.windows.Window:
+    """Clamp a window to the image bounds."""
+    col = max(0, int(win.col_off))
+    row = max(0, int(win.row_off))
+    w = min(int(win.width), full_width - col)
+    h = min(int(win.height), full_height - row)
+    return rasterio.windows.Window(col, row, w, h)
+
+
 def stack_bands(
     band_paths: dict[str, Path],
     output_path: Path,
-    target_shape: tuple[int, int],
+    target_shape: tuple[int, int] | None = None,
+    bbox: tuple[float, float, float, float] | None = None,
 ) -> Path:
     """
     Stack 5 Sentinel-2 bands into a single multi-band GeoTIFF.
     Uses windowed reading so only one 1024×1024 chunk is in RAM at a time.
-    Resamples 20m bands (B11, B12) to target_shape inline — no temp files.
-    target_shape: (height, width) of 10m bands.
+    Resamples 20m bands (B11, B12) to 10m resolution inline — no temp files.
+
+    If bbox=(minx, miny, maxx, maxy) is provided the output is cropped to that
+    extent, which drastically reduces file size for small AOIs.
+    target_shape is ignored when bbox is provided.
     """
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
-    # Build output profile from first native-resolution band
     first_path = band_paths[BAND_ORDER[0]]
     with rasterio.open(first_path) as src:
         profile = src.profile.copy()
+        if bbox:
+            ref_win = _clamp_window(
+                rasterio.windows.from_bounds(*bbox, transform=src.transform).round_lengths().round_offsets(),
+                src.width, src.height,
+            )
+            target_shape = (int(ref_win.height), int(ref_win.width))
+            profile.update(transform=rasterio.windows.transform(ref_win, src.transform))
+        else:
+            ref_win = None
+            if target_shape is None:
+                target_shape = (src.height, src.width)
+
+    # Precompute each band's AOI window in its own native resolution
+    band_aoi_wins: dict[str, rasterio.windows.Window | None] = {}
+    for band_name in BAND_ORDER:
+        if bbox:
+            with rasterio.open(band_paths[band_name]) as src:
+                band_aoi_wins[band_name] = _clamp_window(
+                    rasterio.windows.from_bounds(*bbox, transform=src.transform).round_lengths().round_offsets(),
+                    src.width, src.height,
+                )
+        else:
+            band_aoi_wins[band_name] = None
 
     profile.update(
         count=len(BAND_ORDER),
@@ -50,26 +85,50 @@ def stack_bands(
 
                 for band_idx, band_name in enumerate(BAND_ORDER, start=1):
                     with rasterio.open(band_paths[band_name]) as src:
-                        scale_y = target_shape[0] / src.height
-                        scale_x = target_shape[1] / src.width
-                        if scale_y != 1.0 or scale_x != 1.0:
-                            # 20 m band — map output window back to source coords
-                            src_win = rasterio.windows.Window(
-                                col_off / scale_x,
-                                row_off / scale_y,
-                                chunk_w / scale_x,
-                                chunk_h / scale_y,
-                            )
-                            data = src.read(
-                                1,
-                                window=src_win,
-                                out_shape=(chunk_h, chunk_w),
-                                resampling=Resampling.bilinear,
-                            )
+                        aoi_win = band_aoi_wins[band_name]
+                        if aoi_win is not None:
+                            # Scale: 10m AOI shape vs this band's AOI shape
+                            scale_y = target_shape[0] / aoi_win.height
+                            scale_x = target_shape[1] / aoi_win.width
+                            if abs(scale_y - 1.0) > 0.01 or abs(scale_x - 1.0) > 0.01:
+                                # 20m band — offset into its AOI then resample to chunk size
+                                src_win = rasterio.windows.Window(
+                                    aoi_win.col_off + col_off / scale_x,
+                                    aoi_win.row_off + row_off / scale_y,
+                                    chunk_w / scale_x,
+                                    chunk_h / scale_y,
+                                )
+                                data = src.read(
+                                    1, window=src_win,
+                                    out_shape=(chunk_h, chunk_w),
+                                    resampling=Resampling.bilinear,
+                                )
+                            else:
+                                # 10m band — direct offset into AOI
+                                src_win = rasterio.windows.Window(
+                                    aoi_win.col_off + col_off,
+                                    aoi_win.row_off + row_off,
+                                    chunk_w, chunk_h,
+                                )
+                                data = src.read(1, window=src_win)
                         else:
-                            data = src.read(1, window=out_win)
+                            # No crop: original full-tile logic
+                            scale_y = target_shape[0] / src.height
+                            scale_x = target_shape[1] / src.width
+                            if scale_y != 1.0 or scale_x != 1.0:
+                                src_win = rasterio.windows.Window(
+                                    col_off / scale_x, row_off / scale_y,
+                                    chunk_w / scale_x, chunk_h / scale_y,
+                                )
+                                data = src.read(
+                                    1, window=src_win,
+                                    out_shape=(chunk_h, chunk_w),
+                                    resampling=Resampling.bilinear,
+                                )
+                            else:
+                                data = src.read(1, window=out_win)
 
                     dst.write(data.astype(np.float32), band_idx, window=out_win)
 
-    logger.info(f"Band stack saved to {output_path}")
+    logger.info(f"Band stack saved to {output_path} shape={target_shape}")
     return output_path
