@@ -1,0 +1,23 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    environment:
+      - SECRET_KEY=${SECRET_KEY:-dev-secret}
+      - DATABASE_URL=${DATABASE_URL:-sqlite:////app/data/geoprospect.db}
+    volumes:
+      - ./data:/app/data        # persists jobs, DB, raw/outputs
+    expose:
+      - "8000"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
