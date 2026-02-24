@@ -1,9 +1,186 @@
-export default function NewAnalysisWizard({ onClose }) {
+import { useState } from 'react'
+import { createJob } from '../api/jobs'
+
+const DEFAULT = {
+  name: '',
+  tile: '19JCH',
+  date: '2023-10-15',
+  bbox: [-71.5, -31.5, -70.0, -29.5],
+  ndvi_threshold: 0.3,
+  weight_iron: 0.40,
+  weight_clay: 0.35,
+  weight_density: 0.25,
+  score_threshold: 0.65,
+  top_n: 10,
+  min_area_ha: 1.0,
+}
+
+function WeightsStep({ form, setForm }) {
+  const total = +(form.weight_iron + form.weight_clay + form.weight_density).toFixed(4)
+  const ok = Math.abs(total - 1.0) < 1e-3
+
+  function update(key, val) {
+    setForm(f => ({ ...f, [key]: +val }))
+  }
+
+  return (
+    <div className="space-y-4">
+      {[
+        ['Iron Oxide', 'weight_iron'],
+        ['Clay Mineral', 'weight_clay'],
+        ['Structural Density', 'weight_density'],
+      ].map(([label, key]) => (
+        <label key={key} className="block">
+          <span className="text-sm text-gray-400">{label}: {form[key].toFixed(2)}</span>
+          <input type="range" min="0" max="1" step="0.05" value={form[key]}
+            onChange={e => update(key, e.target.value)}
+            className="w-full mt-1 accent-emerald-500" />
+        </label>
+      ))}
+      <p className={`text-sm font-semibold ${ok ? 'text-emerald-400' : 'text-red-400'}`}>
+        Sum: {total} {ok ? '✓' : '(must be 1.00)'}
+      </p>
+      <label className="block">
+        <span className="text-sm text-gray-400">NDVI Threshold: {form.ndvi_threshold}</span>
+        <input type="range" min="0" max="1" step="0.05" value={form.ndvi_threshold}
+          onChange={e => setForm(f => ({ ...f, ndvi_threshold: +e.target.value }))}
+          className="w-full mt-1 accent-emerald-500" />
+      </label>
+      <label className="block">
+        <span className="text-sm text-gray-400">Top-N Targets</span>
+        <input type="number" min="1" max="50" value={form.top_n}
+          onChange={e => setForm(f => ({ ...f, top_n: +e.target.value }))}
+          className="w-full bg-gray-800 rounded px-3 py-1 text-sm mt-1" />
+      </label>
+    </div>
+  )
+}
+
+export default function NewAnalysisWizard({ onClose, onCreated }) {
+  const [step, setStep] = useState(0)
+  const [form, setForm] = useState(DEFAULT)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  const weightsOk = Math.abs(form.weight_iron + form.weight_clay + form.weight_density - 1.0) < 1e-3
+
+  async function handleLaunch() {
+    setLoading(true)
+    setError('')
+    try {
+      await createJob(form)
+      onCreated()
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const steps = [
+    {
+      title: 'AOI',
+      content: (
+        <div className="space-y-3">
+          <label className="block">
+            <span className="text-sm text-gray-400">Project name</span>
+            <input className="w-full bg-gray-800 rounded px-3 py-2 text-sm mt-1"
+              value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
+          </label>
+          <label className="block">
+            <span className="text-sm text-gray-400">Bounding Box [lon_min, lat_min, lon_max, lat_max]</span>
+            <div className="grid grid-cols-2 gap-2 mt-1">
+              {['Lon min', 'Lat min', 'Lon max', 'Lat max'].map((lbl, i) => (
+                <input key={i} type="number" step="0.01"
+                  className="bg-gray-800 rounded px-2 py-1 text-sm"
+                  placeholder={lbl} value={form.bbox[i]}
+                  onChange={e => {
+                    const bbox = [...form.bbox]
+                    bbox[i] = +e.target.value
+                    setForm(f => ({ ...f, bbox }))
+                  }} />
+              ))}
+            </div>
+          </label>
+        </div>
+      ),
+    },
+    {
+      title: 'Data',
+      content: (
+        <div className="space-y-3">
+          <label className="block">
+            <span className="text-sm text-gray-400">Sentinel-2 Tile</span>
+            <input className="w-full bg-gray-800 rounded px-3 py-2 text-sm mt-1"
+              value={form.tile} onChange={e => setForm(f => ({ ...f, tile: e.target.value }))} />
+          </label>
+          <label className="block">
+            <span className="text-sm text-gray-400">Date</span>
+            <input type="date" className="w-full bg-gray-800 rounded px-3 py-2 text-sm mt-1"
+              value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} />
+          </label>
+          <p className="text-xs text-gray-500">DEM source: SRTM (automatic)</p>
+        </div>
+      ),
+    },
+    {
+      title: 'Parameters',
+      content: <WeightsStep form={form} setForm={setForm} />,
+    },
+    {
+      title: 'Confirm',
+      content: (
+        <div className="space-y-2 text-sm">
+          <p><span className="text-gray-400">Name:</span> {form.name}</p>
+          <p><span className="text-gray-400">Tile:</span> {form.tile} · {form.date}</p>
+          <p><span className="text-gray-400">BBox:</span> [{form.bbox.join(', ')}]</p>
+          <p><span className="text-gray-400">Weights:</span> iron {form.weight_iron} / clay {form.weight_clay} / density {form.weight_density}</p>
+          <p><span className="text-gray-400">NDVI threshold:</span> {form.ndvi_threshold}</p>
+          <p><span className="text-gray-400">Top-N:</span> {form.top_n}</p>
+          {error && <p className="text-red-400">{error}</p>}
+        </div>
+      ),
+    },
+  ]
+
+  const canNext = step < 3 && (step !== 2 || weightsOk) && (step !== 0 || form.name.trim())
+
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
-      <div className="bg-gray-900 rounded-xl p-8 w-full max-w-lg">
-        <p className="text-gray-400">Wizard coming in Task 12</p>
-        <button onClick={onClose} className="mt-4 text-sm text-gray-500">Close</button>
+      <div className="bg-gray-900 rounded-xl p-8 w-full max-w-lg shadow-2xl">
+        <div className="flex items-center justify-between mb-6">
+          <h2 className="text-lg font-bold">New Analysis — {steps[step].title}</h2>
+          <div className="flex gap-1">
+            {steps.map((s, i) => (
+              <div key={i} className={`w-2 h-2 rounded-full ${i === step ? 'bg-emerald-400' : i < step ? 'bg-emerald-700' : 'bg-gray-700'}`} />
+            ))}
+          </div>
+        </div>
+
+        <div className="mb-6">{steps[step].content}</div>
+
+        <div className="flex justify-between">
+          <button onClick={onClose} className="text-gray-500 text-sm hover:text-gray-300">Cancel</button>
+          <div className="flex gap-2">
+            {step > 0 && (
+              <button onClick={() => setStep(s => s - 1)}
+                className="px-4 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 text-sm">
+                Back
+              </button>
+            )}
+            {step < 3 ? (
+              <button onClick={() => setStep(s => s + 1)} disabled={!canNext}
+                className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm disabled:opacity-40">
+                Next
+              </button>
+            ) : (
+              <button onClick={handleLaunch} disabled={loading}
+                className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm disabled:opacity-40">
+                {loading ? 'Launching…' : 'Launch Pipeline'}
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   )
