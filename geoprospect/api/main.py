@@ -33,9 +33,9 @@ app.include_router(config_routes.router)
 
 @app.on_event("startup")
 def create_tables():
-    from passlib.context import CryptContext
     from geoprospect.api.database import SessionLocal
     from geoprospect.api.models import User
+    from geoprospect.api.auth import hash_password
 
     Base.metadata.create_all(bind=engine)
 
@@ -44,8 +44,7 @@ def create_tables():
     admin_pass = os.getenv("ADMIN_PASSWORD", "admin123")
     with SessionLocal() as db:
         if not db.query(User).first():
-            pwd = CryptContext(schemes=["bcrypt"], deprecated="auto")
-            db.add(User(username=admin_user, hashed_password=pwd.hash(admin_pass)))
+            db.add(User(username=admin_user, hashed_password=hash_password(admin_pass)))
             db.commit()
 
 
