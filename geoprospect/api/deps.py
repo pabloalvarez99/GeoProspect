@@ -9,6 +9,8 @@ from geoprospect.api.models import User
 from geoprospect.api import auth as auth_module
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
+# auto_error=False so the SSE endpoint can fall back to ?token= query param
+_oauth2_scheme_optional = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
 
 
 def get_db():
@@ -39,7 +41,7 @@ def get_current_user(
 
 
 async def get_current_user_sse(
-    token_header: Optional[str] = Depends(oauth2_scheme),
+    token_header: Optional[str] = Depends(_oauth2_scheme_optional),
     token: Optional[str] = Query(default=None),
     db: Session = Depends(get_db),
 ) -> User:

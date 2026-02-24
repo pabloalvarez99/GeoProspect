@@ -48,3 +48,4 @@ include = ["geoprospect*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "--cov=geoprospect --cov-report=term-missing --cov-fail-under=80"

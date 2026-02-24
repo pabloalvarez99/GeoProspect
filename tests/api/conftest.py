@@ -50,7 +50,8 @@ def _get_worker_engine():
         with _WorkerSession() as s:
             s.add(User(username="testuser", hashed_password=auth_module.hash_password("testpass")))
             s.commit()
-        app.dependency_overrides[deps.get_db] = lambda: _WorkerSession()
+    # Always reassert the override — other test modules may have cleared it
+    app.dependency_overrides[deps.get_db] = lambda: _WorkerSession()
     return _worker_engine, _WorkerSession
 
 
