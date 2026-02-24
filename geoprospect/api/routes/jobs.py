@@ -1,0 +1,98 @@
+import json
+from pathlib import Path
+from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
+from sqlalchemy.orm import Session
+
+from geoprospect.api.deps import get_db, get_current_user
+from geoprospect.api.models import Job, User
+from geoprospect.api.schemas import JobCreate, JobResponse
+
+router = APIRouter(prefix="/api/jobs", tags=["jobs"])
+
+DATA_BASE = Path("data/jobs")
+
+
+def _build_config_dict(req: JobCreate) -> dict:
+    """Convert wizard request to AppConfig-compatible dict."""
+    return {
+        "project": {"name": req.name, "crs": "EPSG:32719"},
+        "aoi": {"bbox": req.bbox},
+        "sentinel2": {"tile": req.tile, "date": req.date, "cloud_cover_max": 15},
+        "dem": {"source": "srtm"},
+        "spectral_indices": {"ndvi_vegetation_threshold": req.ndvi_threshold},
+        "structural": {
+            "hillshade_azimuths": [315, 45, 135, 225],
+            "canny_sigma": 2.0,
+            "canny_low_threshold": 0.1,
+            "canny_high_threshold": 0.3,
+            "kde_bandwidth": 500.0,
+        },
+        "prospectivity": {
+            "weights": {
+                "iron_oxide": req.weight_iron,
+                "clay_mineral": req.weight_clay,
+                "structural_density": req.weight_density,
+            },
+            "score_threshold": req.score_threshold,
+        },
+        "ranking": {"top_n": req.top_n, "min_area_ha": req.min_area_ha},
+        "export": {"formats": ["qgis", "datamine", "excel"], "output_dir": "outputs"},
+        "reporting": {"include_maps": True, "logo_path": None},
+    }
+
+
+@router.post("", status_code=status.HTTP_201_CREATED, response_model=JobResponse)
+def create_job(
+    req: JobCreate,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    from geoprospect.api.worker import run_job  # avoid circular import
+    config_dict = _build_config_dict(req)
+    job = Job(
+        name=req.name,
+        config=json.dumps(config_dict),
+        data_dir=str(DATA_BASE / "placeholder"),  # updated after we have the ID
+    )
+    db.add(job)
+    db.commit()
+    db.refresh(job)
+    # Set real data_dir now we have the ID
+    job.data_dir = str(DATA_BASE / job.id)
+    db.commit()
+    background_tasks.add_task(run_job, job.id, config_dict)
+    return job
+
+
+@router.get("", response_model=list[JobResponse])
+def list_jobs(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return db.query(Job).order_by(Job.created_at.desc()).all()
+
+
+@router.get("/{job_id}", response_model=JobResponse)
+def get_job(
+    job_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    job = db.get(Job, job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    return job
+
+
+@router.delete("/{job_id}", status_code=204)
+def delete_job(
+    job_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    job = db.get(Job, job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    db.delete(job)
+    db.commit()

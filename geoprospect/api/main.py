@@ -15,8 +15,10 @@ app.add_middleware(
 
 
 from geoprospect.api.routes import auth as auth_routes
+from geoprospect.api.routes import jobs as jobs_routes
 
 app.include_router(auth_routes.router)
+app.include_router(jobs_routes.router)
 
 
 @app.on_event("startup")
