@@ -72,6 +72,13 @@ def stack_bands(
                 src.width, src.height,
             )
             target_shape = (int(ref_win.height), int(ref_win.width))
+            # Cap to MAX_PX per side — auto-downsamples large AOIs so pipeline stays fast.
+            # (1° AOI at 10 m ≈ 10000 px → capped to 2500 px = 40 m effective resolution)
+            MAX_PX = 2500
+            if target_shape[0] > MAX_PX or target_shape[1] > MAX_PX:
+                scale = min(MAX_PX / target_shape[0], MAX_PX / target_shape[1])
+                target_shape = (max(1, int(target_shape[0] * scale)), max(1, int(target_shape[1] * scale)))
+                logger.info(f"AOI downsampled to {target_shape} (capped at {MAX_PX} px/side)")
             profile.update(transform=rasterio.windows.transform(ref_win, src.transform))
         else:
             ref_win = None

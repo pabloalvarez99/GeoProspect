@@ -48,6 +48,9 @@ class SpectralIndexStage(BaseProcessor):
             "clay_mineral": self.output_dir / "clay_mineral.tif",
         }
 
+        total_chunks = ((height + _CHUNK - 1) // _CHUNK) * ((width + _CHUNK - 1) // _CHUNK)
+        logger.info(f"Spectral indices: {height}×{width} px, {total_chunks} chunks")
+
         with rasterio.open(self.band_stack_path) as src, \
              rasterio.open(output_paths["ndvi"], "w", **profile) as dst_ndvi, \
              rasterio.open(output_paths["iron_oxide"], "w", **profile) as dst_iron, \
