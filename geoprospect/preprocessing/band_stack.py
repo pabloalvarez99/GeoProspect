@@ -41,7 +41,7 @@ def stack_bands(
                 if profile is None:
                     profile = src.profile.copy()
 
-    profile.update(count=len(BAND_ORDER), dtype=rasterio.float32)
+    profile.update(count=len(BAND_ORDER), dtype=rasterio.float32, driver="GTiff")
     stacked = np.stack(arrays).astype(np.float32)
 
     with rasterio.open(output_path, "w", **profile) as dst:

@@ -19,7 +19,7 @@ def resample_to_shape(
         scale_x = target_shape[1] / src.width
         transform = src.transform * src.transform.scale(1 / scale_x, 1 / scale_y)
         profile = src.profile.copy()
-        profile.update(height=target_shape[0], width=target_shape[1], transform=transform)
+        profile.update(height=target_shape[0], width=target_shape[1], transform=transform, driver="GTiff")
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with rasterio.open(output_path, "w", **profile) as dst:
         dst.write(data)

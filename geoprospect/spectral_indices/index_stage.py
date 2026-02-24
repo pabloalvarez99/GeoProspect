@@ -33,7 +33,7 @@ class SpectralIndexStage(BaseProcessor):
     def process(self, **kwargs) -> StageResult:
         with rasterio.open(self.band_stack_path) as src:
             profile = src.profile.copy()
-            profile.update(count=1, dtype=rasterio.float32)
+            profile.update(count=1, dtype=rasterio.float32, driver="GTiff")
             b02 = src.read(BAND_IDX["B02"]).astype(np.float32)
             b04 = src.read(BAND_IDX["B04"]).astype(np.float32)
             b08 = src.read(BAND_IDX["B08"]).astype(np.float32)
