@@ -11,6 +11,7 @@ COPY pyproject.toml .
 RUN pip install --no-cache-dir -e ".[web,tiles]"
 
 COPY . .
+RUN pip install --no-cache-dir "rio-tiler>=6.0"
 
 EXPOSE 8000
 
