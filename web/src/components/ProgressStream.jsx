@@ -29,24 +29,37 @@ export default function ProgressStream({ jobId, jobStatus, onComplete }) {
   }, [jobStatus])
 
   useEffect(() => {
-    const token = getToken()
-    const es = new EventSource(`${API_BASE}/jobs/${jobId}/progress?token=${token}`)
+    let es = null
+    let retryTimeout = null
+    let closed = false
 
-    es.onmessage = (e) => {
-      const data = JSON.parse(e.data)
-      if (data.stage === 'pipeline' && data.status === 'queued') {
-        setQueued(true)
-        return
+    const connect = () => {
+      if (closed) return
+      const token = getToken()
+      es = new EventSource(`${API_BASE}/jobs/${jobId}/progress?token=${token}`)
+
+      es.onmessage = (e) => {
+        const data = JSON.parse(e.data)
+        if (data.stage === 'pipeline' && data.status === 'queued') {
+          setQueued(true)
+          return
+        }
+        setQueued(false)
+        setEvents(prev => ({ ...prev, [data.stage]: data.status }))
+        if (data.stage === 'pipeline' && (data.status === 'complete' || data.status === 'failed')) {
+          closed = true
+          es.close()
+          onComplete?.(data.status)
+        }
       }
-      setQueued(false)
-      setEvents(prev => ({ ...prev, [data.stage]: data.status }))
-      if (data.stage === 'pipeline' && (data.status === 'complete' || data.status === 'failed')) {
+      es.onerror = () => {
         es.close()
-        onComplete?.(data.status)
+        if (!closed) retryTimeout = setTimeout(connect, 3000)
       }
     }
-    es.onerror = () => es.close()
-    return () => es.close()
+
+    connect()
+    return () => { closed = true; es?.close(); clearTimeout(retryTimeout) }
   }, [jobId])
 
   return (

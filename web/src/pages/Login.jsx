@@ -7,18 +7,22 @@ export default function Login() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
   const { saveToken } = useAuth()
   const nav = useNavigate()
 
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
+    setLoading(true)
     try {
       const { access_token } = await login(username, password)
       saveToken(access_token)
       nav('/dashboard')
     } catch (err) {
       setError(err.message)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -40,9 +44,10 @@ export default function Login() {
         />
         <button
           type="submit"
-          className="w-full bg-emerald-600 hover:bg-emerald-500 rounded py-2 font-semibold transition"
+          disabled={loading}
+          className="w-full bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 rounded py-2 font-semibold transition"
         >
-          Sign in
+          {loading ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
     </div>
