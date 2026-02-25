@@ -19,6 +19,37 @@ router = APIRouter(tags=["layers"])
 
 # Cache global min/max per file path so all tiles use consistent rescaling
 _stats_cache: dict[str, tuple[float, float]] = {}
+_cmap_cache: dict[str, dict] = {}
+
+
+def _build_colormap(name: str) -> dict | None:
+    """Build a 256-entry {uint8: (R,G,B,A)} colormap from a matplotlib name."""
+    try:
+        import matplotlib.cm as mcm
+        cm = mcm.get_cmap(name, 256)
+        return {i: tuple(int(v * 255) for v in cm(i / 255)) for i in range(256)}
+    except Exception:
+        return None
+
+
+# Per-layer colormap names (matplotlib)
+_LAYER_CMAPS = {
+    "prospectivity":     "RdYlGn_r",   # green=low, red=high prospectivity
+    "ndvi":              "RdYlGn",      # red=no vegetation, green=vegetation
+    "iron_oxide":        "YlOrRd",      # yellow → orange → red
+    "clay_mineral":      "YlOrBr",      # yellow → orange → brown
+    "hillshade":         None,          # keep grayscale
+    "structural_density": "Blues",      # white → blue
+}
+
+
+def _get_colormap(layer: str) -> dict | None:
+    name = _LAYER_CMAPS.get(layer)
+    if name is None:
+        return None
+    if name not in _cmap_cache:
+        _cmap_cache[name] = _build_colormap(name)
+    return _cmap_cache[name]
 
 
 def _get_raster_range(path: str) -> tuple[float, float]:
@@ -132,7 +163,8 @@ def get_tile(
     vmin, vmax = _get_raster_range(str(tif_path))
     img.rescale(in_range=[(vmin, vmax)])
 
-    return Response(content=img.render(img_format="PNG"), media_type="image/png")
+    colormap = _get_colormap(layer)
+    return Response(content=img.render(img_format="PNG", colormap=colormap), media_type="image/png")
 
 
 @router.get("/api/jobs/{job_id}/targets")
