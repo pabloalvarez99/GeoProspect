@@ -1,46 +1,71 @@
 import { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { fetchJobs } from '../api/jobs'
 import SplitMap from '../components/SplitMap'
 
 const LAYERS = ['prospectivity', 'ndvi', 'iron_oxide', 'clay_mineral', 'hillshade', 'structural_density']
 
 export default function Compare() {
-  const { id1, id2 } = useParams()
+  const { id1, id2: urlId2 } = useParams()
   const nav = useNavigate()
   const [layer1, setLayer1] = useState('prospectivity')
   const [layer2, setLayer2] = useState('prospectivity')
+  const [selectedId2, setSelectedId2] = useState(urlId2 || '')
 
-  const hasSecond = id2 && id2.length > 10
+  const { data: jobs = [] } = useQuery({
+    queryKey: ['jobs'],
+    queryFn: fetchJobs,
+  })
+
+  const otherJobs = jobs.filter(j => j.status === 'complete' && j.id !== id1)
+  const activeId2 = selectedId2 || (urlId2 && urlId2.length > 10 ? urlId2 : '')
 
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="flex items-center justify-between p-3 bg-gray-900 border-b border-gray-800 gap-4">
+      <header className="flex items-center justify-between p-3 bg-gray-900 border-b border-gray-800 gap-3 flex-wrap">
         <button onClick={() => nav(-1)} className="text-gray-400 hover:text-white text-sm">←</button>
         <h1 className="font-bold text-sm">Compare</h1>
-        <div className="flex gap-4 flex-1 justify-center">
+
+        <div className="flex gap-3 items-center flex-1 justify-center flex-wrap">
           <div className="flex items-center gap-2">
-            <span className="text-xs text-gray-400">A:</span>
+            <span className="text-xs text-gray-400">A layer:</span>
             <select value={layer1} onChange={e => setLayer1(e.target.value)}
               className="bg-gray-800 text-xs rounded px-2 py-1">
               {LAYERS.map(l => <option key={l} value={l}>{l}</option>)}
             </select>
           </div>
+
           <div className="flex items-center gap-2">
-            <span className="text-xs text-gray-400">B:</span>
+            <span className="text-xs text-gray-400">Compare with:</span>
+            <select value={selectedId2} onChange={e => setSelectedId2(e.target.value)}
+              className="bg-gray-800 text-xs rounded px-2 py-1">
+              <option value="">— select job —</option>
+              {otherJobs.map(j => (
+                <option key={j.id} value={j.id}>{j.name}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-gray-400">B layer:</span>
             <select value={layer2} onChange={e => setLayer2(e.target.value)}
               className="bg-gray-800 text-xs rounded px-2 py-1">
               {LAYERS.map(l => <option key={l} value={l}>{l}</option>)}
             </select>
           </div>
         </div>
-        <div className="w-16" />
+
+        <div className="w-4" />
       </header>
 
-      {hasSecond
-        ? <SplitMap jobId1={id1} jobId2={id2} layer1={layer1} layer2={layer2} />
+      {activeId2
+        ? <SplitMap jobId1={id1} jobId2={activeId2} layer1={layer1} layer2={layer2} />
         : (
           <div className="flex-1 flex items-center justify-center text-gray-400 text-sm">
-            Navigate here from two different results pages to compare.
+            {otherJobs.length === 0
+              ? 'No other completed analyses to compare with.'
+              : 'Select a second job above to compare.'}
           </div>
         )
       }
