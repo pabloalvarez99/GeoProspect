@@ -1,32 +1,69 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { deleteJob } from '../api/jobs'
 
 const STATUS_COLOR = {
-  pending: 'bg-gray-500',
-  downloading: 'bg-blue-500 animate-pulse',
+  pending:       'bg-gray-500',
+  queued:        'bg-yellow-600 animate-pulse',
+  downloading:   'bg-blue-500 animate-pulse',
   preprocessing: 'bg-blue-500 animate-pulse',
-  spectral: 'bg-yellow-500 animate-pulse',
-  structural: 'bg-yellow-500 animate-pulse',
+  spectral:      'bg-yellow-500 animate-pulse',
+  structural:    'bg-yellow-500 animate-pulse',
   prospectivity: 'bg-orange-500 animate-pulse',
-  ranking: 'bg-orange-500 animate-pulse',
-  complete: 'bg-emerald-500',
-  failed: 'bg-red-500',
+  ranking:       'bg-orange-500 animate-pulse',
+  complete:      'bg-emerald-500',
+  failed:        'bg-red-500',
 }
+
+const STATUS_LABEL = { queued: 'In Queue' }
 
 export default function JobCard({ job }) {
   const nav = useNavigate()
+  const qc = useQueryClient()
+  const [confirm, setConfirm] = useState(false)
+
+  const { mutate: remove, isPending } = useMutation({
+    mutationFn: () => deleteJob(job.id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['jobs'] }),
+  })
+
   return (
     <div
       onClick={() => nav(`/results/${job.id}`)}
       className={`bg-gray-900 rounded-xl p-4 cursor-pointer hover:bg-gray-800 transition border border-gray-800 ${job.status === 'complete' ? '' : 'opacity-80'}`}
     >
       <div className="flex items-center justify-between mb-2">
-        <h3 className="font-semibold">{job.name}</h3>
-        <span className={`text-xs px-2 py-0.5 rounded-full text-white ${STATUS_COLOR[job.status] || 'bg-gray-500'}`}>
-          {job.status}
-        </span>
+        <h3 className="font-semibold truncate mr-2">{job.name}</h3>
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <span className={`text-xs px-2 py-0.5 rounded-full text-white ${STATUS_COLOR[job.status] || 'bg-gray-500'}`}>
+            {STATUS_LABEL[job.status] || job.status}
+          </span>
+          {!confirm ? (
+            <button
+              onClick={e => { e.stopPropagation(); setConfirm(true) }}
+              className="text-gray-600 hover:text-red-400 text-sm leading-none transition"
+              title="Delete job"
+            >✕</button>
+          ) : (
+            <div className="flex gap-1" onClick={e => e.stopPropagation()}>
+              <button
+                onClick={() => remove()}
+                disabled={isPending}
+                className="text-xs bg-red-700 hover:bg-red-600 px-2 py-0.5 rounded transition"
+              >Delete</button>
+              <button
+                onClick={() => setConfirm(false)}
+                className="text-xs text-gray-400 hover:text-white px-1 transition"
+              >Cancel</button>
+            </div>
+          )}
+        </div>
       </div>
       <p className="text-gray-400 text-xs">{new Date(job.created_at).toLocaleString()}</p>
-      {job.error && <p className="text-red-400 text-xs mt-1">{job.error}</p>}
+      {job.error && job.error !== 'Cancelled by user' && (
+        <p className="text-red-400 text-xs mt-1 truncate" title={job.error}>{job.error}</p>
+      )}
     </div>
   )
 }
