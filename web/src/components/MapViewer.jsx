@@ -6,7 +6,8 @@ import LayerPanel from './LayerPanel'
 
 const tileUrl = (jobId, layer) => {
   const token = localStorage.getItem('gp_token')
-  return `/api/tiles/${jobId}/${layer}/{z}/{x}/{y}.png?token=${token}`
+  const base = import.meta.env.VITE_API_URL ?? ''
+  return `${base}/api/tiles/${jobId}/${layer}/{z}/{x}/{y}.png?token=${token}`
 }
 
 const MapViewer = memo(function MapViewer({ jobId, compareMode = false, onMapReady }) {

@@ -11,9 +11,10 @@ export default function Results() {
   const { id } = useParams()
   const nav = useNavigate()
   const flyToRef = useRef(null)
-  const { data: job, isLoading, refetch } = useQuery({
+  const { data: job, isLoading, isError, refetch } = useQuery({
     queryKey: ['job', id],
     queryFn: () => fetchJob(id),
+    retry: false,
     refetchInterval: (data) =>
       data?.status === 'complete' || data?.status === 'failed' ? false : 3000,
   })
@@ -21,6 +22,18 @@ export default function Results() {
   if (isLoading) return (
     <div className="flex items-center justify-center h-screen">
       <Spinner />
+    </div>
+  )
+
+  if (isError || !job) return (
+    <div className="flex items-center justify-center h-screen text-red-400">
+      <div className="text-center">
+        <p className="font-semibold">Job not found</p>
+        <p className="text-sm text-gray-500 mt-1">This job may have been removed. Create a new one.</p>
+        <button onClick={() => nav('/dashboard')} className="mt-4 text-sm text-emerald-400 hover:text-emerald-300">
+          ← Back to Dashboard
+        </button>
+      </div>
     </div>
   )
 
