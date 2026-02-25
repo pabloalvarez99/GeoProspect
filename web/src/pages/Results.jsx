@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { fetchJob } from '../api/jobs'
@@ -6,6 +6,45 @@ import ProgressStream from '../components/ProgressStream'
 import MapViewer from '../components/MapViewer'
 import TargetTable from '../components/TargetTable'
 import Spinner from '../components/Spinner'
+
+function FailedView({ error, onNew }) {
+  const [showDetails, setShowDetails] = useState(false)
+  const firstLine = error?.split('\n')[0] || 'Unknown error'
+  const isCancelled = error === 'Cancelled by user'
+
+  return (
+    <div className="m-auto max-w-lg p-8 text-center">
+      <div className="text-4xl mb-4">{isCancelled ? '🛑' : '⚠️'}</div>
+      <p className="font-semibold text-lg text-red-400">
+        {isCancelled ? 'Job cancelled' : 'Pipeline failed'}
+      </p>
+      {!isCancelled && (
+        <p className="text-sm text-gray-400 mt-2 font-mono bg-gray-800 rounded px-3 py-2">
+          {firstLine}
+        </p>
+      )}
+      {!isCancelled && error && error.includes('\n') && (
+        <button
+          onClick={() => setShowDetails(v => !v)}
+          className="text-xs text-gray-500 hover:text-gray-300 mt-2 transition"
+        >
+          {showDetails ? '▲ Hide details' : '▼ Show traceback'}
+        </button>
+      )}
+      {showDetails && (
+        <pre className="mt-2 text-left text-xs text-gray-500 bg-gray-900 rounded p-3 overflow-auto max-h-48 whitespace-pre-wrap">
+          {error}
+        </pre>
+      )}
+      <button
+        onClick={onNew}
+        className="mt-6 text-sm bg-emerald-700 hover:bg-emerald-600 px-4 py-2 rounded-lg transition"
+      >
+        ← New Analysis
+      </button>
+    </div>
+  )
+}
 
 export default function Results() {
   const { id } = useParams()
@@ -71,10 +110,7 @@ export default function Results() {
             <TargetTable jobId={id} onTargetClick={(lon, lat) => flyToRef.current?.(lon, lat)} />
           </>
         ) : (
-          <div className="m-auto text-red-400 p-8">
-            <p className="font-semibold">Pipeline failed</p>
-            <p className="text-sm mt-2">{job.error}</p>
-          </div>
+          <FailedView error={job.error} onNew={() => nav('/dashboard')} />
         )}
       </div>
     </div>
