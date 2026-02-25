@@ -1,4 +1,5 @@
 from __future__ import annotations
+import gc
 import logging
 import math
 from pathlib import Path
@@ -46,6 +47,8 @@ class StructuralAnalysisStage(BaseProcessor):
         shade = compute_multidirectional_hillshade(
             dem, self.config.hillshade_azimuths, cell_size=cell_size_m
         )
+        del dem; gc.collect()  # free DEM before hillshade write + edge detection
+
         shade_path = self.output_dir / "hillshade.tif"
         profile.update(count=1, dtype=rasterio.float32, driver="GTiff")
         with rasterio.open(shade_path, "w", **profile) as dst:
@@ -57,9 +60,12 @@ class StructuralAnalysisStage(BaseProcessor):
             low_threshold=self.config.canny_low_threshold,
             high_threshold=self.config.canny_high_threshold,
         )
+        del shade; gc.collect()  # free hillshade before KDE
 
         bandwidth_px = self.config.kde_bandwidth / cell_size_m
         density = compute_lineament_density(edges, bandwidth_px=bandwidth_px)
+        del edges; gc.collect()  # free edge mask before density write
+
         density_path = self.output_dir / "structural_density.tif"
         with rasterio.open(density_path, "w", **profile) as dst:
             dst.write(density, 1)
