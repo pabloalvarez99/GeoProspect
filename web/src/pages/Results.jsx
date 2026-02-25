@@ -1,16 +1,22 @@
 import { useRef, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { fetchJob } from '../api/jobs'
+import { fetchJob, retryJob } from '../api/jobs'
 import ProgressStream from '../components/ProgressStream'
 import MapViewer from '../components/MapViewer'
 import TargetTable from '../components/TargetTable'
 import Spinner from '../components/Spinner'
 
-function FailedView({ error, onNew }) {
+function FailedView({ error, onNew, onRetry }) {
   const [showDetails, setShowDetails] = useState(false)
+  const [retrying, setRetrying] = useState(false)
   const firstLine = error?.split('\n')[0] || 'Unknown error'
   const isCancelled = error === 'Cancelled by user'
+
+  const handleRetry = async () => {
+    setRetrying(true)
+    try { await onRetry() } finally { setRetrying(false) }
+  }
 
   return (
     <div className="m-auto max-w-lg p-8 text-center">
@@ -36,12 +42,21 @@ function FailedView({ error, onNew }) {
           {error}
         </pre>
       )}
-      <button
-        onClick={onNew}
-        className="mt-6 text-sm bg-emerald-700 hover:bg-emerald-600 px-4 py-2 rounded-lg transition"
-      >
-        ← New Analysis
-      </button>
+      <div className="flex gap-3 justify-center mt-6">
+        <button
+          onClick={handleRetry}
+          disabled={retrying}
+          className="text-sm bg-blue-700 hover:bg-blue-600 disabled:opacity-50 px-4 py-2 rounded-lg transition"
+        >
+          {retrying ? 'Retrying…' : '↺ Retry'}
+        </button>
+        <button
+          onClick={onNew}
+          className="text-sm bg-emerald-700 hover:bg-emerald-600 px-4 py-2 rounded-lg transition"
+        >
+          ← New Analysis
+        </button>
+      </div>
     </div>
   )
 }
@@ -110,7 +125,14 @@ export default function Results() {
             <TargetTable jobId={id} onTargetClick={(lon, lat) => flyToRef.current?.(lon, lat)} />
           </>
         ) : (
-          <FailedView error={job.error} onNew={() => nav('/dashboard')} />
+          <FailedView
+            error={job.error}
+            onNew={() => nav('/dashboard')}
+            onRetry={async () => {
+              const newJob = await retryJob(id)
+              nav(`/results/${newJob.id}`)
+            }}
+          />
         )}
       </div>
     </div>

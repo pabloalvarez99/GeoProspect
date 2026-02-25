@@ -95,6 +95,41 @@ def get_job(
     return job
 
 
+@router.post("/{job_id}/retry", status_code=status.HTTP_201_CREATED, response_model=JobResponse)
+def retry_job(
+    job_id: str,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Create a new job with the same config as a previous one."""
+    original = db.get(Job, job_id)
+    if not original:
+        raise HTTPException(status_code=404, detail="Job not found")
+    if original.owner_id and original.owner_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not your job")
+
+    new_id = str(uuid4())
+    new_dir = str(DATA_DIR / new_id)
+    Path(new_dir).mkdir(parents=True, exist_ok=True)
+
+    config_dict = json.loads(original.config)
+    config_dict["export"]["output_dir"] = "outputs"
+
+    new_job = Job(
+        id=new_id,
+        name=f"{original.name} (retry)",
+        config=json.dumps(config_dict),
+        data_dir=new_dir,
+        owner_id=current_user.id,
+    )
+    db.add(new_job)
+    db.commit()
+    db.refresh(new_job)
+    background_tasks.add_task(dispatch_job, new_job.id, new_job.config, new_job.data_dir)
+    return new_job
+
+
 @router.delete("/{job_id}", status_code=204)
 def delete_job(
     job_id: str,

@@ -6,3 +6,4 @@ export const createJob = (data) => apiFetch('/jobs', { method: 'POST', body: JSO
 export const deleteJob = (id) => apiFetch(`/jobs/${id}`, { method: 'DELETE' })
 export const fetchTargets = (id) => apiFetch(`/jobs/${id}/targets`)
 export const fetchLayers = (id) => apiFetch(`/jobs/${id}/layers`)
+export const retryJob = (id) => apiFetch(`/jobs/${id}/retry`, { method: 'POST' })
