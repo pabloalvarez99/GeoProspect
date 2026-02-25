@@ -161,10 +161,11 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db, cancel: "threadin
     ))
     prog.push(job.id, "ranking", "complete")
 
-    # Run exporters
+    # Run exporters + PDF report
     import geopandas as gpd
     from geoprospect.export.excel import ExcelExporter
     from geoprospect.export.qgis import QGISExporter
+    from geoprospect.reporting.pdf_report import build_executive_report
     try:
         targets_gpkg = out_dir / "targets.gpkg"
         if targets_gpkg.exists():
@@ -176,6 +177,20 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db, cancel: "threadin
             qgis_dir.mkdir(parents=True, exist_ok=True)
             QGISExporter(output_dir=qgis_dir).export(
                 targets_gdf, prospectivity_path=out_dir / "prospectivity.tif"
+            )
+            stats_dict = {
+                "targets_found": len(targets_gdf),
+                "mean_score": round(float(targets_gdf["score_mean"].mean()), 4) if "score_mean" in targets_gdf.columns else 0.0,
+                "max_score": round(float(targets_gdf["score_max"].max()), 4) if "score_max" in targets_gdf.columns else 0.0,
+                "total_area_ha": round(float(targets_gdf["area_ha"].sum()), 2) if "area_ha" in targets_gdf.columns else 0.0,
+                "tile": cfg.sentinel2.tile,
+                "date": cfg.sentinel2.date,
+            }
+            build_executive_report(
+                output_path=out_dir / "report.pdf",
+                project_name=cfg.project.name,
+                targets=targets_gdf,
+                stats=stats_dict,
             )
     except Exception as _e:
         logger.warning(f"Export failed (non-fatal): {_e}")

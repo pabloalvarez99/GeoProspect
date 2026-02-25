@@ -41,7 +41,7 @@ export default function TargetTable({ jobId, onTargetClick }) {
           )
         })}
       </div>
-      <div className="p-3 border-t border-gray-800">
+      <div className="p-3 border-t border-gray-800 space-y-2">
         <button
           onClick={async () => {
             const res = await fetch(`${API_BASE}/jobs/${jobId}/download/excel`, { headers: authHeaders() })
@@ -49,14 +49,26 @@ export default function TargetTable({ jobId, onTargetClick }) {
             const blob = await res.blob()
             const url = URL.createObjectURL(blob)
             const a = document.createElement('a')
-            a.href = url
-            a.download = 'excel.zip'
-            a.click()
+            a.href = url; a.download = 'excel.zip'; a.click()
             URL.revokeObjectURL(url)
           }}
           className="block w-full text-center text-xs bg-gray-700 hover:bg-gray-600 rounded py-2 transition"
         >
           ⬇ Download Excel
+        </button>
+        <button
+          onClick={async () => {
+            const res = await fetch(`${API_BASE}/jobs/${jobId}/download/report.pdf`, { headers: authHeaders() })
+            if (!res.ok) return
+            const blob = await res.blob()
+            const url = URL.createObjectURL(blob)
+            const a = document.createElement('a')
+            a.href = url; a.download = 'report.pdf'; a.click()
+            URL.revokeObjectURL(url)
+          }}
+          className="block w-full text-center text-xs bg-blue-800 hover:bg-blue-700 rounded py-2 transition"
+        >
+          ⬇ Download PDF Report
         </button>
       </div>
     </div>

@@ -225,6 +225,32 @@ def get_targets(
     return Response(content=gdf.to_json(), media_type="application/json")
 
 
+@router.get("/api/jobs/{job_id}/download/report.pdf")
+def download_pdf(
+    job_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Stream the executive PDF report."""
+    job = db.get(Job, job_id)
+    if not job:
+        raise HTTPException(status_code=404)
+    pdf_path = _output_dir(job) / "report.pdf"
+    if not pdf_path.exists():
+        raise HTTPException(status_code=404, detail="PDF report not yet generated")
+
+    def _stream():
+        with open(pdf_path, "rb") as f:
+            yield f.read()
+
+    safe_name = job.name.replace(" ", "_")
+    return StreamingResponse(
+        _stream(),
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename={safe_name}_report.pdf"},
+    )
+
+
 @router.get("/api/jobs/{job_id}/download/{fmt}")
 def download_export(
     job_id: str,
