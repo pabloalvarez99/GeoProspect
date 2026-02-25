@@ -3,6 +3,28 @@ import { useQuery } from '@tanstack/react-query'
 import { createJob } from '../api/jobs'
 import { fetchConfig } from '../api/client'
 
+/** Shows UTM zone + lat band derived from bbox to help user find their MGRS tile. */
+function TileHint({ bbox }) {
+  if (!bbox || bbox.some(v => isNaN(v))) return null
+  const [lonMin, latMin, lonMax, latMax] = bbox
+  const lonC = (lonMin + lonMax) / 2
+  const latC = (latMin + latMax) / 2
+  const zone = Math.floor((lonC + 180) / 6) + 1
+  const BANDS = 'CDEFGHJKLMNPQRSTUVWXX'
+  const band = BANDS[Math.min(Math.floor((latC + 80) / 8), BANDS.length - 1)] ?? '?'
+  return (
+    <p className="text-xs text-gray-500 mt-1">
+      UTM zone <span className="text-emerald-400 font-mono">{zone}{band}</span> — find your tile at{' '}
+      <a
+        href="https://dataspace.copernicus.eu/browser/"
+        target="_blank" rel="noreferrer"
+        className="text-blue-400 hover:underline"
+      >Copernicus Browser</a>
+      . Format: <span className="font-mono text-gray-400">19JCH</span> (zone + band + 2 letters)
+    </p>
+  )
+}
+
 const FALLBACK = {
   name: '',
   tile: '19JCH',
@@ -131,9 +153,11 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
       content: (
         <div className="space-y-3">
           <label className="block">
-            <span className="text-sm text-gray-400">Sentinel-2 Tile</span>
-            <input className="w-full bg-gray-800 rounded px-3 py-2 text-sm mt-1"
-              value={form.tile} onChange={e => setForm(f => ({ ...f, tile: e.target.value }))} />
+            <span className="text-sm text-gray-400">Sentinel-2 MGRS Tile</span>
+            <input className="w-full bg-gray-800 rounded px-3 py-2 text-sm mt-1 font-mono uppercase"
+              placeholder="e.g. 19JCH"
+              value={form.tile} onChange={e => setForm(f => ({ ...f, tile: e.target.value.toUpperCase() }))} />
+            <TileHint bbox={form.bbox} />
           </label>
           <label className="block">
             <span className="text-sm text-gray-400">Date</span>
