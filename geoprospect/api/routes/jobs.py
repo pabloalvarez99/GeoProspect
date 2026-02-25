@@ -9,7 +9,7 @@ from geoprospect.api.config import DATA_DIR
 from geoprospect.api.deps import get_db, get_current_user
 from geoprospect.api.models import Job, User
 from geoprospect.api.schemas import JobCreate, JobResponse
-from geoprospect.api.tasks import dispatch_job
+from geoprospect.api.tasks import dispatch_job, cancel_job
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 
@@ -64,6 +64,7 @@ def create_job(
         name=req.name,
         config=json.dumps(config_dict),
         data_dir=data_dir,
+        owner_id=current_user.id,
     )
     db.add(job)
     db.commit()
@@ -77,7 +78,7 @@ def list_jobs(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    return db.query(Job).order_by(Job.created_at.desc()).all()
+    return db.query(Job).filter(Job.owner_id == current_user.id).order_by(Job.created_at.desc()).all()
 
 
 @router.get("/{job_id}", response_model=JobResponse)
@@ -89,6 +90,8 @@ def get_job(
     job = db.get(Job, job_id)
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
+    if job.owner_id and job.owner_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not your job")
     return job
 
 
@@ -101,5 +104,8 @@ def delete_job(
     job = db.get(Job, job_id)
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
+    if job.owner_id and job.owner_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not your job")
+    cancel_job(job_id)  # Signal worker to stop if running
     db.delete(job)
     db.commit()

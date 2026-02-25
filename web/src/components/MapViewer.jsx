@@ -128,6 +128,7 @@ const MapViewer = memo(function MapViewer({ jobId, bbox, compareMode = false, on
       <div ref={mapRef} className="w-full h-full" />
       <div className="absolute top-4 left-4 z-10">
         <LayerPanel
+          jobId={jobId}
           layers={layers}
           activeLayer={activeLayer}
           opacity={opacity}

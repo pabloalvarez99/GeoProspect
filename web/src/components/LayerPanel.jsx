@@ -1,3 +1,6 @@
+import { useState, useEffect } from 'react'
+import { apiFetch } from '../api/client'
+
 const LAYER_LABELS = {
   prospectivity:     'Prospectivity',
   ndvi:              'NDVI',
@@ -46,8 +49,16 @@ const LAYER_META = {
   },
 }
 
-export default function LayerPanel({ layers, activeLayer, opacity, onLayerChange, onOpacityChange }) {
+export default function LayerPanel({ jobId, layers, activeLayer, opacity, onLayerChange, onOpacityChange }) {
+  const [stats, setStats] = useState({})
+
+  useEffect(() => {
+    if (!jobId) return
+    apiFetch(`/jobs/${jobId}/stats`).then(setStats).catch(() => {})
+  }, [jobId])
+
   const meta = LAYER_META[activeLayer]
+  const layerStats = stats[activeLayer]
 
   return (
     <div className="bg-gray-900/90 backdrop-blur rounded-xl p-3 w-52 shadow-xl">
@@ -72,8 +83,12 @@ export default function LayerPanel({ layers, activeLayer, opacity, onLayerChange
           <p className="text-xs text-gray-400 mb-1">{meta.desc}</p>
           <div style={{ background: meta.gradient }} className="h-2 rounded w-full" />
           <div className="flex justify-between mt-0.5">
-            <span className="text-[10px] text-gray-500">{meta.low}</span>
-            <span className="text-[10px] text-gray-500">{meta.high}</span>
+            <span className="text-[10px] text-gray-500">
+              {layerStats ? layerStats.vmin.toFixed(3) : meta.low}
+            </span>
+            <span className="text-[10px] text-gray-500">
+              {layerStats ? layerStats.vmax.toFixed(3) : meta.high}
+            </span>
           </div>
         </div>
       )}

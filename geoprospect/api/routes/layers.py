@@ -146,6 +146,25 @@ def list_layers(
     return available
 
 
+@router.get("/api/jobs/{job_id}/stats")
+def get_layer_stats(
+    job_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Return p2/p98 raster range for each available layer."""
+    job = db.get(Job, job_id)
+    if not job:
+        raise HTTPException(status_code=404)
+    result = {}
+    for layer, rel in LAYER_PATHS.items():
+        p = _output_dir(job) / rel
+        if p.exists():
+            vmin, vmax = _get_raster_range(str(p))
+            result[layer] = {"vmin": round(float(vmin), 4), "vmax": round(float(vmax), 4)}
+    return result
+
+
 @router.get("/api/tiles/{job_id}/{layer}/{z}/{x}/{y}.png")
 def get_tile(
     job_id: str,

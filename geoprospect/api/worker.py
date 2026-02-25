@@ -4,6 +4,7 @@ import gc
 import json
 import logging
 import os
+import threading
 import traceback
 from datetime import datetime
 from pathlib import Path
@@ -65,8 +66,14 @@ def _set_status(job_id: str, status: JobStatus, error: str | None = None) -> Non
         db.close()
 
 
-def _run_stages(job: Job, config_json: str, data_dir: str, db) -> None:
+def _check_cancel(cancel: "threading.Event | None", job_id: str) -> None:
+    if cancel and cancel.is_set():
+        raise InterruptedError(f"Job {job_id} cancelled by user")
+
+
+def _run_stages(job: Job, config_json: str, data_dir: str, db, cancel: "threading.Event | None" = None) -> None:
     """Execute all pipeline stages, updating intermediate status as we go."""
+    _check_cancel(cancel, job.id)
     _set_status(job.id, JobStatus.DOWNLOADING)
     prog.push(job.id, "downloading", "running")
 
@@ -91,6 +98,7 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db) -> None:
         dem_fetcher = DEMFetcher(output_dir=raw_dir)
         dem_fetcher.download_for_bbox(tuple(cfg.aoi.bbox))
 
+    _check_cancel(cancel, job.id)
     _set_status(job.id, JobStatus.PREPROCESSING)
     prog.push(job.id, "preprocessing", "running")
 
@@ -103,6 +111,7 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db) -> None:
     orch = Orchestrator(output_dir=out_dir, force=False)
 
     # Spectral indices
+    _check_cancel(cancel, job.id)
     _set_status(job.id, JobStatus.SPECTRAL)
     prog.push(job.id, "spectral", "running")
     indices_dir = out_dir / "indices"
@@ -116,6 +125,7 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db) -> None:
         pass
 
     # Structural
+    _check_cancel(cancel, job.id)
     _set_status(job.id, JobStatus.STRUCTURAL)
     prog.push(job.id, "structural", "running")
     structural_dir = out_dir / "structural"
@@ -131,6 +141,7 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db) -> None:
     gc.collect()  # release structural arrays before prospectivity
 
     # Prospectivity
+    _check_cancel(cancel, job.id)
     _set_status(job.id, JobStatus.PROSPECTIVITY)
     prog.push(job.id, "prospectivity", "running")
     orch.run_stage(ProspectivityStage(
@@ -140,6 +151,7 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db) -> None:
     prog.push(job.id, "prospectivity", "complete")
 
     # Ranking
+    _check_cancel(cancel, job.id)
     _set_status(job.id, JobStatus.RANKING)
     prog.push(job.id, "ranking", "running")
     orch.run_stage(RankingStage(
@@ -173,16 +185,21 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db) -> None:
     gc.collect()
 
 
-def run_job(job_id: str, config_json: str, data_dir: str) -> None:
+def run_job(job_id: str, config_json: str, data_dir: str, cancel: "threading.Event | None" = None) -> None:
     """Entry point called by FastAPI BackgroundTasks (runs in thread pool)."""
     with SessionLocal() as db:
         job = db.get(Job, job_id)
         if job is None:
             return
         try:
-            _run_stages(job, config_json, data_dir, db)
+            _run_stages(job, config_json, data_dir, db, cancel)
             job.status = JobStatus.COMPLETE
             job.completed_at = datetime.utcnow()
+        except InterruptedError:
+            logger.info(f"Job {job_id} cancelled")
+            job.status = JobStatus.FAILED
+            job.error = "Cancelled by user"
+            prog.push(job_id, "pipeline", "failed", message="Cancelled by user")
         except Exception as exc:
             logger.exception(f"Job {job_id} failed: {exc}")
             job.status = JobStatus.FAILED

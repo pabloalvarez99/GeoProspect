@@ -47,6 +47,7 @@ class Job(Base):
     data_dir: Mapped[str] = mapped_column(String, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    owner_id: Mapped[Optional[str]] = mapped_column(String, nullable=True)
 
     @property
     def bbox(self):

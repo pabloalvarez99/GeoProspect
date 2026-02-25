@@ -17,6 +17,7 @@ function statesFromJobStatus(jobStatus) {
 
 export default function ProgressStream({ jobId, jobStatus, onComplete }) {
   const [events, setEvents] = useState(() => statesFromJobStatus(jobStatus))
+  const [queued, setQueued] = useState(false)
 
   // Keep dots in sync with polled job.status (handles SSE reconnects / drops)
   useEffect(() => {
@@ -33,6 +34,11 @@ export default function ProgressStream({ jobId, jobStatus, onComplete }) {
 
     es.onmessage = (e) => {
       const data = JSON.parse(e.data)
+      if (data.stage === 'pipeline' && data.status === 'queued') {
+        setQueued(true)
+        return
+      }
+      setQueued(false)
       setEvents(prev => ({ ...prev, [data.stage]: data.status }))
       if (data.stage === 'pipeline' && (data.status === 'complete' || data.status === 'failed')) {
         es.close()
@@ -46,6 +52,11 @@ export default function ProgressStream({ jobId, jobStatus, onComplete }) {
   return (
     <div className="space-y-2 p-4 bg-gray-900 rounded-xl">
       <h3 className="font-semibold text-sm text-gray-300 mb-3">Pipeline Progress</h3>
+      {queued && (
+        <div className="text-xs text-yellow-400 bg-yellow-900/30 rounded px-2 py-1.5 mb-2">
+          In queue — waiting for current job to finish
+        </div>
+      )}
       {STAGES.map(stage => {
         const s = events[stage]
         return (
