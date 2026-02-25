@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { fetchJob } from '../api/jobs'
@@ -9,6 +10,7 @@ import Spinner from '../components/Spinner'
 export default function Results() {
   const { id } = useParams()
   const nav = useNavigate()
+  const flyToRef = useRef(null)
   const { data: job, isLoading, refetch } = useQuery({
     queryKey: ['job', id],
     queryFn: () => fetchJob(id),
@@ -52,8 +54,8 @@ export default function Results() {
           </div>
         ) : job.status === 'complete' ? (
           <>
-            <MapViewer jobId={id} />
-            <TargetTable jobId={id} />
+            <MapViewer jobId={id} onMapReady={(fn) => { flyToRef.current = fn }} />
+            <TargetTable jobId={id} onTargetClick={(lon, lat) => flyToRef.current?.(lon, lat)} />
           </>
         ) : (
           <div className="m-auto text-red-400 p-8">

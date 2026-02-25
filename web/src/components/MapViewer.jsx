@@ -9,7 +9,7 @@ const tileUrl = (jobId, layer) => {
   return `/api/tiles/${jobId}/${layer}/{z}/{x}/{y}.png?token=${token}`
 }
 
-const MapViewer = memo(function MapViewer({ jobId, compareMode = false }) {
+const MapViewer = memo(function MapViewer({ jobId, compareMode = false, onMapReady }) {
   const mapRef = useRef(null)
   const mapInstance = useRef(null)
   const [layers, setLayers] = useState([])
@@ -41,6 +41,10 @@ const MapViewer = memo(function MapViewer({ jobId, compareMode = false }) {
     map.on('load', async () => {
       const available = await fetchLayers(jobId)
       setLayers(available)
+
+      if (onMapReady) {
+        onMapReady((lon, lat) => map.flyTo({ center: [lon, lat], zoom: 14 }))
+      }
 
       map.addSource('geo-raster', {
         type: 'raster',

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { fetchTargets } from '../api/jobs'
 
-export default function TargetTable({ jobId }) {
+export default function TargetTable({ jobId, onTargetClick }) {
   const { data } = useQuery({
     queryKey: ['targets', jobId],
     queryFn: () => fetchTargets(jobId),
@@ -19,7 +19,11 @@ export default function TargetTable({ jobId }) {
         {features.map((f, i) => {
           const p = f.properties
           return (
-            <div key={i} className="px-4 py-3 border-b border-gray-800 hover:bg-gray-800 cursor-pointer">
+            <div
+              key={i}
+              className="px-4 py-3 border-b border-gray-800 hover:bg-gray-800 cursor-pointer"
+              onClick={() => onTargetClick?.(p.lon, p.lat)}
+            >
               <div className="flex justify-between items-center">
                 <span className="text-sm font-medium">Target #{p.rank}</span>
                 <span className="text-xs bg-emerald-800 text-emerald-300 px-1.5 py-0.5 rounded">

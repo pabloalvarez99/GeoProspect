@@ -1,7 +1,9 @@
 from __future__ import annotations
 import io
 import json
+import struct
 import zipfile
+import zlib
 from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import StreamingResponse
@@ -11,6 +13,29 @@ from geoprospect.api.deps import get_db, get_current_user, get_current_user_sse
 from geoprospect.api.models import Job, User
 
 router = APIRouter(tags=["layers"])
+
+
+def _make_transparent_png() -> bytes:
+    """Generate a minimal 1×1 transparent RGBA PNG."""
+    def chunk(name: bytes, data: bytes) -> bytes:
+        crc = zlib.crc32(name + data) & 0xFFFFFFFF
+        return struct.pack(">I", len(data)) + name + data + struct.pack(">I", crc)
+
+    ihdr_data = struct.pack(">IIBBBBB", 1, 1, 8, 6, 0, 0, 0)  # 1×1, 8-bit RGBA
+    idat_data = zlib.compress(b"\x00\x00\x00\x00\x00")         # filter=0, RGBA=(0,0,0,0)
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", ihdr_data)
+        + chunk(b"IDAT", idat_data)
+        + chunk(b"IEND", b"")
+    )
+
+
+_TRANSPARENT_PNG = _make_transparent_png()
+
+
+def _empty_png() -> Response:
+    return Response(content=_TRANSPARENT_PNG, media_type="image/png")
 
 # Maps layer name → relative path inside job's outputs/
 LAYER_PATHS = {
@@ -68,17 +93,24 @@ def get_tile(
 
     try:
         from rio_tiler.io import COGReader
+        from rio_tiler.errors import TileOutsideBoundsError
+    except ImportError:
+        raise HTTPException(status_code=503, detail="rio-tiler not installed")
+
+    try:
         with COGReader(str(tif_path)) as cog:
             img = cog.tile(x, y, z, tilesize=256)
-        content = img.render(img_format="PNG", colormap=None)
-        return Response(content=content, media_type="image/png")
-    except ImportError:
-        raise HTTPException(
-            status_code=503,
-            detail="Tile serving unavailable: install geoprospect[tiles] to enable",
-        )
+    except TileOutsideBoundsError:
+        return _empty_png()
     except Exception as exc:
-        raise HTTPException(status_code=422, detail=str(exc))
+        return _empty_png()
+
+    # Rescale float32 → uint8 so browsers can decode the PNG
+    arr_min = float(img.array.min())
+    arr_max = float(img.array.max())
+    img.rescale(in_range=[(arr_min, arr_max if arr_max > arr_min else arr_min + 1)])
+
+    return Response(content=img.render(img_format="PNG"), media_type="image/png")
 
 
 @router.get("/api/jobs/{job_id}/targets")
@@ -96,6 +128,11 @@ def get_targets(
     if not gpkg.exists():
         raise HTTPException(status_code=404, detail="targets.gpkg not yet computed")
     gdf = gpd.read_file(gpkg)
+    # Reproject to WGS84 so GeoJSON geometry is in lon/lat (required by spec)
+    if gdf.crs and gdf.crs.to_epsg() != 4326:
+        gdf = gdf.to_crs(epsg=4326)
+    gdf["lon"] = gdf.geometry.centroid.x
+    gdf["lat"] = gdf.geometry.centroid.y
     return Response(content=gdf.to_json(), media_type="application/json")
 
 
