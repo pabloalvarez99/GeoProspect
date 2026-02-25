@@ -1,4 +1,5 @@
 import json
+import math
 from pathlib import Path
 from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
@@ -15,8 +16,13 @@ router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 
 def _build_config_dict(req: JobCreate) -> dict:
     """Convert wizard request to AppConfig-compatible dict."""
+    lon_c = (req.bbox[0] + req.bbox[2]) / 2
+    lat_c = (req.bbox[1] + req.bbox[3]) / 2
+    zone = math.floor((lon_c + 180) / 6) + 1
+    epsg = (32600 if lat_c >= 0 else 32700) + zone
+    crs = f"EPSG:{epsg}"
     return {
-        "project": {"name": req.name, "crs": "EPSG:32719"},
+        "project": {"name": req.name, "crs": crs},
         "aoi": {"bbox": req.bbox},
         "sentinel2": {"tile": req.tile, "date": req.date, "cloud_cover_max": 15},
         "dem": {"source": "srtm"},

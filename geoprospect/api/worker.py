@@ -149,6 +149,25 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db) -> None:
     ))
     prog.push(job.id, "ranking", "complete")
 
+    # Run exporters
+    import geopandas as gpd
+    from geoprospect.export.excel import ExcelExporter
+    from geoprospect.export.qgis import QGISExporter
+    try:
+        targets_gpkg = out_dir / "targets.gpkg"
+        if targets_gpkg.exists():
+            targets_gdf = gpd.read_file(targets_gpkg)
+            excel_dir = out_dir / "export" / "excel"
+            excel_dir.mkdir(parents=True, exist_ok=True)
+            ExcelExporter(output_dir=excel_dir).export(targets_gdf)
+            qgis_dir = out_dir / "export" / "qgis"
+            qgis_dir.mkdir(parents=True, exist_ok=True)
+            QGISExporter(output_dir=qgis_dir).export(
+                targets_gdf, prospectivity_path=out_dir / "prospectivity.tif"
+            )
+    except Exception as _e:
+        logger.warning(f"Export failed (non-fatal): {_e}")
+
     # Build overviews on all output rasters so rio-tiler serves tiles efficiently
     _build_overviews(out_dir)
     gc.collect()

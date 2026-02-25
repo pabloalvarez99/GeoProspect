@@ -67,7 +67,7 @@ export default function Results() {
           </div>
         ) : job.status === 'complete' ? (
           <>
-            <MapViewer jobId={id} onMapReady={(fn) => { flyToRef.current = fn }} />
+            <MapViewer jobId={id} bbox={job.bbox} onMapReady={(fn) => { flyToRef.current = fn }} />
             <TargetTable jobId={id} onTargetClick={(lon, lat) => flyToRef.current?.(lon, lat)} />
           </>
         ) : (

@@ -47,3 +47,13 @@ class Job(Base):
     data_dir: Mapped[str] = mapped_column(String, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
+    @property
+    def bbox(self):
+        if self.config:
+            try:
+                import json
+                return json.loads(self.config).get('aoi', {}).get('bbox')
+            except Exception:
+                return None
+        return None

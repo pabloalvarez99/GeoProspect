@@ -25,5 +25,6 @@ class JobResponse(BaseModel):
     data_dir: str
     created_at: datetime
     completed_at: Optional[datetime]
+    bbox: Optional[list[float]] = None
 
     model_config = {"from_attributes": True}

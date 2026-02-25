@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { fetchTargets } from '../api/jobs'
+import { API_BASE, authHeaders } from '../api/client'
 
 export default function TargetTable({ jobId, onTargetClick }) {
   const { data } = useQuery({
@@ -32,19 +33,31 @@ export default function TargetTable({ jobId, onTargetClick }) {
               </div>
               <p className="text-xs text-gray-400 mt-1">{p.area_ha?.toFixed(1)} ha</p>
               <p className="text-xs text-gray-500">
-                X: {p.x_centroid?.toFixed(0)} Y: {p.y_centroid?.toFixed(0)}
+                {p.lat != null
+                  ? `${p.lat.toFixed(4)}°, ${p.lon.toFixed(4)}°`
+                  : `X: ${p.x_centroid?.toFixed(0)} Y: ${p.y_centroid?.toFixed(0)}`}
               </p>
             </div>
           )
         })}
       </div>
       <div className="p-3 border-t border-gray-800">
-        <a
-          href={`/api/jobs/${jobId}/download/excel`}
+        <button
+          onClick={async () => {
+            const res = await fetch(`${API_BASE}/jobs/${jobId}/download/excel`, { headers: authHeaders() })
+            if (!res.ok) return
+            const blob = await res.blob()
+            const url = URL.createObjectURL(blob)
+            const a = document.createElement('a')
+            a.href = url
+            a.download = 'excel.zip'
+            a.click()
+            URL.revokeObjectURL(url)
+          }}
           className="block w-full text-center text-xs bg-gray-700 hover:bg-gray-600 rounded py-2 transition"
         >
           ⬇ Download Excel
-        </a>
+        </button>
       </div>
     </div>
   )

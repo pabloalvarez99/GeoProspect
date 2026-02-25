@@ -11,6 +11,21 @@ logger = logging.getLogger(__name__)
 _CHUNK = 1024
 
 
+def _stretch_inplace(path: Path) -> None:
+    """Stretch non-zero values to 2nd-98th percentile range → [0, 1]."""
+    with rasterio.open(path, "r+") as ds:
+        data = ds.read(1)
+        mask = data > 0
+        if mask.sum() < 10:
+            return
+        vals = data[mask]
+        p2, p98 = float(np.percentile(vals, 2)), float(np.percentile(vals, 98))
+        if p98 <= p2:
+            return
+        stretched = np.where(mask, np.clip((data - p2) / (p98 - p2), 0.0, 1.0), 0.0)
+        ds.write(stretched.astype(np.float32), 1)
+
+
 def normalize_raster(arr: np.ndarray) -> np.ndarray:
     """Min-max normalize to [0, 1]. Constant arrays return all zeros."""
     arr = arr.astype(np.float32)
@@ -160,4 +175,8 @@ class ProspectivityStage(BaseProcessor):
 
         stats = {"mean": float(score_mean), "max": float(score_max), "min": float(score_min)}
         logger.info(f"Prospectivity: mean={stats['mean']:.3f}, max={stats['max']:.3f}")
+
+        # Pass 3: stretch output to full [0,1] range for discriminating scores
+        _stretch_inplace(out_path)
+
         return StageResult(stage_name=self.stage_name, output_paths={"prospectivity": out_path}, metadata=stats)

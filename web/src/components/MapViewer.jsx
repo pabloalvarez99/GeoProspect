@@ -10,7 +10,7 @@ const tileUrl = (jobId, layer) => {
   return `${base}/api/tiles/${jobId}/${layer}/{z}/{x}/{y}.png?token=${token}`
 }
 
-const MapViewer = memo(function MapViewer({ jobId, compareMode = false, onMapReady }) {
+const MapViewer = memo(function MapViewer({ jobId, bbox, compareMode = false, onMapReady }) {
   const mapRef = useRef(null)
   const mapInstance = useRef(null)
   const [layers, setLayers] = useState([])
@@ -37,6 +37,10 @@ const MapViewer = memo(function MapViewer({ jobId, compareMode = false, onMapRea
       center: [-70.7, -30.5],
       zoom: 8,
     })
+    // Zoom to AOI if bbox is available
+    if (bbox && bbox.length === 4) {
+      map.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], { padding: 40, animate: false })
+    }
     mapInstance.current = map
 
     map.on('load', async () => {
@@ -58,6 +62,27 @@ const MapViewer = memo(function MapViewer({ jobId, compareMode = false, onMapRea
         source: 'geo-raster',
         paint: { 'raster-opacity': 0.8 },
       })
+
+      // AOI bounding box rectangle
+      if (bbox && bbox.length === 4) {
+        const [w, s, e, n] = bbox
+        map.addSource('aoi', {
+          type: 'geojson',
+          data: {
+            type: 'Feature',
+            geometry: {
+              type: 'Polygon',
+              coordinates: [[[w,s],[e,s],[e,n],[w,n],[w,s]]],
+            },
+          },
+        })
+        map.addLayer({
+          id: 'aoi-outline',
+          type: 'line',
+          source: 'aoi',
+          paint: { 'line-color': '#22c55e', 'line-width': 2, 'line-dasharray': [4, 3] },
+        })
+      }
 
       // Load targets GeoJSON
       const res = await fetch(`/api/jobs/${jobId}/targets`, {
