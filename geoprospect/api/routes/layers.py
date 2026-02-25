@@ -19,37 +19,53 @@ router = APIRouter(tags=["layers"])
 
 # Cache global min/max per file path so all tiles use consistent rescaling
 _stats_cache: dict[str, tuple[float, float]] = {}
-_cmap_cache: dict[str, dict] = {}
+def _lerp_cmap(stops: list[tuple[int, int, int, int]]) -> dict[int, tuple]:
+    """Interpolate a list of RGBA stop colors into a 256-entry colormap dict."""
+    n = len(stops) - 1
+    result = {}
+    for i in range(256):
+        t = i / 255.0 * n
+        lo = min(int(t), n - 1)
+        frac = t - lo
+        c0, c1 = stops[lo], stops[lo + 1]
+        result[i] = tuple(int(c0[j] + frac * (c1[j] - c0[j])) for j in range(4))
+    return result
 
 
-def _build_colormap(name: str) -> dict | None:
-    """Build a 256-entry {uint8: (R,G,B,A)} colormap from a matplotlib name."""
-    try:
-        import matplotlib.cm as mcm
-        cm = mcm.get_cmap(name, 256)
-        return {i: tuple(int(v * 255) for v in cm(i / 255)) for i in range(256)}
-    except Exception:
-        return None
-
-
-# Per-layer colormap names (matplotlib)
-_LAYER_CMAPS = {
-    "prospectivity":     "RdYlGn_r",   # green=low, red=high prospectivity
-    "ndvi":              "RdYlGn",      # red=no vegetation, green=vegetation
-    "iron_oxide":        "YlOrRd",      # yellow → orange → red
-    "clay_mineral":      "YlOrBr",      # yellow → orange → brown
-    "hillshade":         None,          # keep grayscale
-    "structural_density": "Blues",      # white → blue
+# Pre-built colormaps — no matplotlib needed, zero extra RAM on import
+_COLORMAPS: dict[str, dict | None] = {
+    # Prospectivity: green(low) → yellow → red(high) — RdYlGn reversed
+    "prospectivity": _lerp_cmap([
+        (26, 150, 65, 255), (166, 217, 106, 255), (255, 255, 191, 255),
+        (253, 174, 97, 255), (215, 25, 28, 255),
+    ]),
+    # NDVI: red(bare) → yellow → green(vegetation) — RdYlGn
+    "ndvi": _lerp_cmap([
+        (215, 25, 28, 255), (253, 174, 97, 255), (255, 255, 191, 255),
+        (166, 217, 106, 255), (26, 150, 65, 255),
+    ]),
+    # Iron Oxide: yellow → orange → red — YlOrRd
+    "iron_oxide": _lerp_cmap([
+        (255, 255, 204, 255), (254, 204, 92, 255),
+        (253, 141, 60, 255), (240, 59, 32, 255), (189, 0, 38, 255),
+    ]),
+    # Clay Mineral: yellow → orange → brown — YlOrBr
+    "clay_mineral": _lerp_cmap([
+        (255, 255, 212, 255), (254, 217, 142, 255),
+        (254, 153, 41, 255), (204, 76, 2, 255), (102, 37, 6, 255),
+    ]),
+    # Hillshade: pure grayscale (None = rio-tiler default)
+    "hillshade": None,
+    # Structural Density: white → steel blue → dark navy — Blues
+    "structural_density": _lerp_cmap([
+        (247, 251, 255, 255), (198, 219, 239, 255),
+        (107, 174, 214, 255), (33, 113, 181, 255), (8, 48, 107, 255),
+    ]),
 }
 
 
 def _get_colormap(layer: str) -> dict | None:
-    name = _LAYER_CMAPS.get(layer)
-    if name is None:
-        return None
-    if name not in _cmap_cache:
-        _cmap_cache[name] = _build_colormap(name)
-    return _cmap_cache[name]
+    return _COLORMAPS.get(layer)
 
 
 def _get_raster_range(path: str) -> tuple[float, float]:

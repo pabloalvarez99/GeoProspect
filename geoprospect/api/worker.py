@@ -27,6 +27,24 @@ from geoprospect.ranking.engine import RankingStage
 
 logger = logging.getLogger(__name__)
 
+
+def _build_overviews(out_dir: Path) -> None:
+    """Add overview pyramids to all output GeoTIFFs so rio-tiler is memory-efficient."""
+    import rasterio
+    from rasterio.enums import Resampling as Rs
+    tifs = list(out_dir.rglob("*.tif"))
+    for tif in tifs:
+        try:
+            with rasterio.open(tif, "r+") as ds:
+                if ds.overviews(1):
+                    continue  # already has overviews
+                levels = [2, 4, 8, 16, 32]
+                ds.build_overviews(levels, Rs.average)
+                ds.update_tags(ns="rio_overview", resampling="average")
+        except Exception as e:
+            logger.warning(f"Could not build overviews for {tif}: {e}")
+
+
 STAGES = [
     JobStatus.DOWNLOADING, JobStatus.PREPROCESSING, JobStatus.SPECTRAL,
     JobStatus.STRUCTURAL, JobStatus.PROSPECTIVITY, JobStatus.RANKING,
@@ -130,6 +148,10 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db) -> None:
         config=cfg,
     ))
     prog.push(job.id, "ranking", "complete")
+
+    # Build overviews on all output rasters so rio-tiler serves tiles efficiently
+    _build_overviews(out_dir)
+    gc.collect()
 
 
 def run_job(job_id: str, config_json: str, data_dir: str) -> None:
