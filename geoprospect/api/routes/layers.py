@@ -93,14 +93,14 @@ def get_tile(
 
     try:
         from rio_tiler.io import COGReader
-        from rio_tiler.errors import TileOutsideBoundsError
+        from rio_tiler.errors import TileOutsideBounds
     except ImportError:
         raise HTTPException(status_code=503, detail="rio-tiler not installed")
 
     try:
         with COGReader(str(tif_path)) as cog:
             img = cog.tile(x, y, z, tilesize=256)
-    except TileOutsideBoundsError:
+    except TileOutsideBounds:
         return _empty_png()
     except Exception as exc:
         return _empty_png()
