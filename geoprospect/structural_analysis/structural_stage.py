@@ -6,7 +6,7 @@ import numpy as np
 import rasterio
 from geoprospect.core.base import BaseProcessor, StageResult
 from geoprospect.structural_analysis.hillshade import compute_multidirectional_hillshade
-from geoprospect.structural_analysis.lineament import detect_lineaments_array, edges_to_geodataframe
+from geoprospect.structural_analysis.lineament import detect_lineaments_array
 from geoprospect.structural_analysis.density import compute_lineament_density
 
 logger = logging.getLogger(__name__)
@@ -25,7 +25,6 @@ class StructuralAnalysisStage(BaseProcessor):
     def expected_outputs(self) -> list[Path]:
         return [
             self.output_dir / "hillshade.tif",
-            self.output_dir / "lineaments.gpkg",
             self.output_dir / "structural_density.tif",
         ]
 
@@ -58,9 +57,6 @@ class StructuralAnalysisStage(BaseProcessor):
             low_threshold=self.config.canny_low_threshold,
             high_threshold=self.config.canny_high_threshold,
         )
-        lines_gdf = edges_to_geodataframe(edges, transform, crs)
-        lines_path = self.output_dir / "lineaments.gpkg"
-        lines_gdf.to_file(lines_path, driver="GPKG")
 
         bandwidth_px = self.config.kde_bandwidth / cell_size_m
         density = compute_lineament_density(edges, bandwidth_px=bandwidth_px)
@@ -68,13 +64,11 @@ class StructuralAnalysisStage(BaseProcessor):
         with rasterio.open(density_path, "w", **profile) as dst:
             dst.write(density, 1)
 
-        logger.info(f"Structural analysis complete: {len(lines_gdf)} lineaments detected")
+        logger.info("Structural analysis complete")
         return StageResult(
             stage_name=self.stage_name,
             output_paths={
                 "hillshade": shade_path,
-                "lineaments": lines_path,
                 "structural_density": density_path,
             },
-            metadata={"lineament_count": len(lines_gdf)},
         )

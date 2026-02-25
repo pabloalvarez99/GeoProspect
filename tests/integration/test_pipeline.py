@@ -83,7 +83,6 @@ def test_structural_stage(tmp_path):
     stage = StructuralAnalysisStage(output_dir=tmp_path / "structural", dem_path=dem_path, config=cfg)
     stage.process()
     assert (tmp_path / "structural" / "hillshade.tif").exists()
-    assert (tmp_path / "structural" / "lineaments.gpkg").exists()
     assert (tmp_path / "structural" / "structural_density.tif").exists()
 
 
