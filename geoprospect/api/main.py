@@ -1,13 +1,18 @@
+import logging
 import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from geoprospect.api.database import engine, Base
 import geoprospect.api.models  # noqa: F401 — registers models
 
+logger = logging.getLogger(__name__)
+
 app = FastAPI(title="GeoProspect API", version="0.1.0")
 
 _origins_env = os.getenv("ALLOWED_ORIGINS", "")
 _origins = [o.strip() for o in _origins_env.split(",") if o.strip()] or ["*"]
+if _origins == ["*"]:
+    logger.warning("ALLOWED_ORIGINS not set — CORS is open to all origins. Set it in production.")
 
 app.add_middleware(
     CORSMiddleware,
@@ -47,7 +52,45 @@ def create_tables():
             db.add(User(username=admin_user, hashed_password=hash_password(admin_pass)))
             db.commit()
 
+    _schedule_cleanup()
+
+
+def _schedule_cleanup() -> None:
+    """Delete jobs older than JOB_MAX_AGE_DAYS (default 30) in a background thread."""
+    import threading
+    import shutil
+    from datetime import datetime, timedelta
+    from geoprospect.api.database import SessionLocal
+    from geoprospect.api.models import Job
+
+    max_age_days = int(os.getenv("JOB_MAX_AGE_DAYS", "30"))
+    cutoff = datetime.utcnow() - timedelta(days=max_age_days)
+
+    def _run():
+        try:
+            with SessionLocal() as db:
+                old_jobs = db.query(Job).filter(Job.created_at < cutoff).all()
+                for job in old_jobs:
+                    if job.data_dir:
+                        shutil.rmtree(job.data_dir, ignore_errors=True)
+                    db.delete(job)
+                if old_jobs:
+                    db.commit()
+                    logger.info(f"Cleaned up {len(old_jobs)} jobs older than {max_age_days} days")
+        except Exception as e:
+            logger.warning(f"Cleanup failed (non-fatal): {e}")
+
+    threading.Thread(target=_run, daemon=True).start()
+
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok"}
+    from geoprospect.api.database import SessionLocal
+    from geoprospect.api.models import Job
+    info: dict = {"status": "ok"}
+    try:
+        with SessionLocal() as db:
+            info["jobs"] = db.query(Job).count()
+    except Exception:
+        pass  # DB unavailable — still report ok (app is up)
+    return info

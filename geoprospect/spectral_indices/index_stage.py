@@ -51,6 +51,10 @@ class SpectralIndexStage(BaseProcessor):
         total_chunks = ((height + _CHUNK - 1) // _CHUNK) * ((width + _CHUNK - 1) // _CHUNK)
         logger.info(f"Spectral indices: {height}×{width} px, {total_chunks} chunks")
 
+        # Pixels with blue reflectance > 40% (DN > 4000) are likely clouds/snow.
+        # Mask them to 0 so they don't bias spectral index statistics.
+        CLOUD_THRESHOLD_DN = 4000.0
+
         with rasterio.open(self.band_stack_path) as src, \
              rasterio.open(output_paths["ndvi"], "w", **profile) as dst_ndvi, \
              rasterio.open(output_paths["iron_oxide"], "w", **profile) as dst_iron, \
@@ -68,9 +72,30 @@ class SpectralIndexStage(BaseProcessor):
                     b11 = src.read(BAND_IDX["B11"], window=win).astype(np.float32)
                     b12 = src.read(BAND_IDX["B12"], window=win).astype(np.float32)
 
-                    dst_ndvi.write(compute_ndvi(nir=b08, red=b04), 1, window=win)
-                    dst_iron.write(compute_iron_oxide(b04=b04, b02=b02), 1, window=win)
-                    dst_clay.write(compute_clay_mineral(b11=b11, b12=b12), 1, window=win)
+                    # Cloud mask: True where cloud/snow (B02 high reflectance)
+                    cloud = b02 > CLOUD_THRESHOLD_DN
+
+                    ndvi = compute_ndvi(nir=b08, red=b04)
+                    iron = compute_iron_oxide(b04=b04, b02=b02)
+                    clay = compute_clay_mineral(b11=b11, b12=b12)
+
+                    # Zero out cloudy pixels
+                    ndvi[cloud] = 0.0
+                    iron[cloud] = 0.0
+                    clay[cloud] = 0.0
+
+                    dst_ndvi.write(ndvi, 1, window=win)
+                    dst_iron.write(iron, 1, window=win)
+                    dst_clay.write(clay, 1, window=win)
+
+        # Log estimated cloud coverage
+        try:
+            with rasterio.open(self.band_stack_path) as src:
+                b02_full = src.read(BAND_IDX["B02"], out_shape=(256, 256)).astype(np.float32)
+                cloud_pct = float((b02_full > CLOUD_THRESHOLD_DN).mean() * 100)
+                logger.info(f"Estimated cloud/snow coverage: {cloud_pct:.1f}%")
+        except Exception:
+            pass
 
         for name, path in output_paths.items():
             logger.info(f"Saved {name} → {path}")
