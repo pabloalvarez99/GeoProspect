@@ -1,6 +1,7 @@
 from __future__ import annotations
 import io
 import json
+import logging
 import struct
 import zipfile
 import zlib
@@ -15,6 +16,7 @@ from sqlalchemy.orm import Session
 from geoprospect.api.deps import get_db, get_current_user, get_current_user_sse
 from geoprospect.api.models import Job, User
 
+logger = logging.getLogger(__name__)
 router = APIRouter(tags=["layers"])
 
 # Cache global min/max per file path so all tiles use consistent rescaling
@@ -54,8 +56,8 @@ _COLORMAPS: dict[str, dict | None] = {
         (255, 255, 212, 255), (254, 217, 142, 255),
         (254, 153, 41, 255), (204, 76, 2, 255), (102, 37, 6, 255),
     ]),
-    # Hillshade: pure grayscale (None = rio-tiler default)
-    "hillshade": None,
+    # Hillshade: explicit black → white grayscale (ensures RGBA output with proper transparency)
+    "hillshade": _lerp_cmap([(0, 0, 0, 255), (255, 255, 255, 255)]),
     # Structural Density: white → steel blue → dark navy — Blues
     "structural_density": _lerp_cmap([
         (247, 251, 255, 255), (198, 219, 239, 255),
@@ -209,6 +211,7 @@ def get_tile(
     except TileOutsideBounds:
         return _empty_png()
     except Exception as exc:
+        logger.warning("tile %s/%s/%s/%s/%s failed: %s", job_id, layer, z, x, y, exc)
         return _empty_png()
 
     # Rescale float32 → uint8 using global file range so tiles are consistent
