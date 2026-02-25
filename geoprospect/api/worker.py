@@ -196,6 +196,36 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db, cancel: "threadin
     except Exception as _e:
         logger.warning(f"Export failed (non-fatal): {_e}")
 
+    # Write quality report
+    try:
+        quality: dict = {
+            "tile": cfg.sentinel2.tile,
+            "date": cfg.sentinel2.date,
+            "bbox": list(cfg.aoi.bbox) if cfg.aoi.bbox else None,
+            "crs": cfg.project.crs,
+        }
+        # Estimate cloud coverage from B02
+        if band_stack_path.exists():
+            with rasterio.open(band_stack_path) as src:
+                b02 = src.read(1, out_shape=(256, 256)).astype("float32")
+                total = b02.size
+                cloud_px = int((b02 > 4000).sum())
+                quality["cloud_coverage_pct"] = round(cloud_px / total * 100, 1)
+                quality["valid_pixel_pct"] = round((1 - cloud_px / total) * 100, 1)
+        # Target stats from ranking
+        targets_gpkg = out_dir / "targets.gpkg"
+        if targets_gpkg.exists():
+            import geopandas as _gpd
+            _gdf = _gpd.read_file(targets_gpkg)
+            quality["target_count"] = len(_gdf)
+            if len(_gdf) > 0 and "score_mean" in _gdf.columns:
+                quality["top_score"] = round(float(_gdf["score_mean"].max()), 4)
+                quality["mean_score"] = round(float(_gdf["score_mean"].mean()), 4)
+        import json as _json
+        (out_dir / "quality.json").write_text(_json.dumps(quality, indent=2))
+    except Exception as _e:
+        logger.warning(f"Quality report failed (non-fatal): {_e}")
+
     # Build overviews on all output rasters so rio-tiler serves tiles efficiently
     _build_overviews(out_dir)
     gc.collect()

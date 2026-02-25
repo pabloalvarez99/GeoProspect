@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { fetchJob, retryJob } from '../api/jobs'
+import { apiFetch } from '../api/client'
 import ProgressStream from '../components/ProgressStream'
 import MapViewer from '../components/MapViewer'
 import TargetTable from '../components/TargetTable'
@@ -65,6 +66,12 @@ export default function Results() {
   const { id } = useParams()
   const nav = useNavigate()
   const flyToRef = useRef(null)
+  const { data: quality } = useQuery({
+    queryKey: ['quality', id],
+    queryFn: () => apiFetch(`/jobs/${id}/quality`),
+    retry: false,
+    enabled: !!id,
+  })
   const { data: job, isLoading, isError, refetch } = useQuery({
     queryKey: ['job', id],
     queryFn: () => fetchJob(id),
@@ -107,11 +114,29 @@ export default function Results() {
             {job.status}
           </span>
         </div>
-        {job.status === 'complete' && (
-          <button onClick={() => nav(`/compare/${id}/`)} className="text-sm text-emerald-400 hover:text-emerald-300">
-            Compare →
-          </button>
-        )}
+        <div className="flex items-center gap-3">
+          {quality && (
+            <div className="flex items-center gap-2 text-xs text-gray-400">
+              {quality.cloud_coverage_pct != null && (
+                <span title="Estimated cloud coverage" className={`px-2 py-0.5 rounded ${
+                  quality.cloud_coverage_pct > 30 ? 'bg-red-900/60 text-red-300' :
+                  quality.cloud_coverage_pct > 10 ? 'bg-yellow-900/60 text-yellow-300' :
+                  'bg-emerald-900/60 text-emerald-300'
+                }`}>
+                  ☁ {quality.cloud_coverage_pct}%
+                </span>
+              )}
+              {quality.target_count != null && (
+                <span className="text-gray-500">{quality.target_count} targets</span>
+              )}
+            </div>
+          )}
+          {job.status === 'complete' && (
+            <button onClick={() => nav(`/compare/${id}/`)} className="text-sm text-emerald-400 hover:text-emerald-300">
+              Compare →
+            </button>
+          )}
+        </div>
       </header>
 
       <div className="flex flex-1 overflow-hidden">

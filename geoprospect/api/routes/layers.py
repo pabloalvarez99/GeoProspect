@@ -146,6 +146,23 @@ def list_layers(
     return available
 
 
+@router.get("/api/jobs/{job_id}/quality")
+def get_quality(
+    job_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Return quality metrics saved after pipeline completion."""
+    import json as _json
+    job = db.get(Job, job_id)
+    if not job:
+        raise HTTPException(status_code=404)
+    q_path = _output_dir(job) / "quality.json"
+    if not q_path.exists():
+        raise HTTPException(status_code=404, detail="Quality report not yet available")
+    return _json.loads(q_path.read_text())
+
+
 @router.get("/api/jobs/{job_id}/stats")
 def get_layer_stats(
     job_id: str,
