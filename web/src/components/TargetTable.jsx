@@ -1,24 +1,38 @@
+import React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { fetchTargets } from '../api/jobs'
 import { API_BASE, authHeaders } from '../api/client'
 
 function DownloadBtn({ jobId, fmt, filename, label, blue = false }) {
-  const handleClick = async () => {
-    const res = await fetch(`${API_BASE}/jobs/${jobId}/download/${fmt}`, { headers: authHeaders() })
-    if (!res.ok) return
-    const blob = await res.blob()
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url; a.download = filename; a.click()
-    URL.revokeObjectURL(url)
+  const [state, setState] = React.useState('idle') // idle | loading | error
+
+  const handleClick = async (e) => {
+    e.stopPropagation()
+    setState('loading')
+    try {
+      const res = await fetch(`${API_BASE}/jobs/${jobId}/download/${fmt}`, { headers: authHeaders() })
+      if (!res.ok) { setState('error'); setTimeout(() => setState('idle'), 3000); return }
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url; a.download = filename
+      document.body.appendChild(a); a.click(); document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+      setState('idle')
+    } catch {
+      setState('error'); setTimeout(() => setState('idle'), 3000)
+    }
   }
+  const label_ = state === 'loading' ? '...' : state === 'error' ? '✗ Error' : label
   return (
     <button
       onClick={handleClick}
-      className={`block w-full text-center text-xs rounded py-2 transition ${
+      disabled={state === 'loading'}
+      className={`block w-full text-center text-xs rounded py-2 transition disabled:opacity-50 ${
+        state === 'error' ? 'bg-red-800' :
         blue ? 'bg-blue-800 hover:bg-blue-700' : 'bg-gray-700 hover:bg-gray-600'
       }`}
-    >{label}</button>
+    >{label_}</button>
   )
 }
 
