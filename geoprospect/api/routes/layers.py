@@ -5,6 +5,9 @@ import struct
 import zipfile
 import zlib
 from pathlib import Path
+import numpy as np
+import rasterio
+from rasterio.enums import Resampling
 from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
@@ -13,6 +16,26 @@ from geoprospect.api.deps import get_db, get_current_user, get_current_user_sse
 from geoprospect.api.models import Job, User
 
 router = APIRouter(tags=["layers"])
+
+# Cache global min/max per file path so all tiles use consistent rescaling
+_stats_cache: dict[str, tuple[float, float]] = {}
+
+
+def _get_raster_range(path: str) -> tuple[float, float]:
+    """Return (p2, p98) percentile range of raster values, cached per file."""
+    if path in _stats_cache:
+        return _stats_cache[path]
+    with rasterio.open(path) as src:
+        data = src.read(1, out_shape=(512, 512), masked=True, resampling=Resampling.nearest)
+        valid = data.compressed()
+        if valid.size == 0:
+            return (0.0, 1.0)
+        vmin = float(np.percentile(valid, 2))
+        vmax = float(np.percentile(valid, 98))
+        if vmax <= vmin:
+            vmax = vmin + 1.0
+    _stats_cache[path] = (vmin, vmax)
+    return vmin, vmax
 
 
 def _make_transparent_png() -> bytes:
@@ -105,10 +128,9 @@ def get_tile(
     except Exception as exc:
         return _empty_png()
 
-    # Rescale float32 → uint8 so browsers can decode the PNG
-    arr_min = float(img.array.min())
-    arr_max = float(img.array.max())
-    img.rescale(in_range=[(arr_min, arr_max if arr_max > arr_min else arr_min + 1)])
+    # Rescale float32 → uint8 using global file range so tiles are consistent
+    vmin, vmax = _get_raster_range(str(tif_path))
+    img.rescale(in_range=[(vmin, vmax)])
 
     return Response(content=img.render(img_format="PNG"), media_type="image/png")
 
