@@ -17,6 +17,7 @@ function statesFromJobStatus(jobStatus) {
 
 export default function ProgressStream({ jobId, jobStatus, onComplete }) {
   const [events, setEvents] = useState(() => statesFromJobStatus(jobStatus))
+  const [messages, setMessages] = useState({})
   const [queued, setQueued] = useState(false)
 
   // Keep dots in sync with polled job.status (handles SSE reconnects / drops)
@@ -46,6 +47,7 @@ export default function ProgressStream({ jobId, jobStatus, onComplete }) {
         }
         setQueued(false)
         setEvents(prev => ({ ...prev, [data.stage]: data.status }))
+        if (data.message) setMessages(prev => ({ ...prev, [data.stage]: data.message }))
         if (data.stage === 'pipeline' && (data.status === 'complete' || data.status === 'failed')) {
           closed = true
           es.close()
@@ -72,6 +74,7 @@ export default function ProgressStream({ jobId, jobStatus, onComplete }) {
       )}
       {STAGES.map(stage => {
         const s = events[stage]
+        const msg = messages[stage]
         return (
           <div key={stage} className="flex items-center gap-3">
             <div className={`w-3 h-3 rounded-full flex-shrink-0 ${
@@ -79,7 +82,12 @@ export default function ProgressStream({ jobId, jobStatus, onComplete }) {
               s === 'running'  ? 'bg-yellow-400 animate-pulse' :
               'bg-gray-700'
             }`} />
-            <span className="text-sm capitalize text-gray-300">{stage}</span>
+            <div>
+              <span className="text-sm capitalize text-gray-300">{stage}</span>
+              {msg && s === 'running' && (
+                <p className="text-xs text-gray-500 leading-tight">{msg}</p>
+              )}
+            </div>
           </div>
         )
       })}

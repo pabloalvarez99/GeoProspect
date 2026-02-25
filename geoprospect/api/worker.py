@@ -87,11 +87,12 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db, cancel: "threadin
     interim_dir.mkdir(parents=True, exist_ok=True)
 
     # Download Sentinel-2
+    prog.push(job.id, "downloading", "running", message=f"Downloading tile {cfg.sentinel2.tile} ({cfg.sentinel2.date})")
     dl = Sentinel2Downloader(
         output_dir=raw_dir, tile=cfg.sentinel2.tile, date=cfg.sentinel2.date
     )
     band_paths = dl.download_all_bands()
-    prog.push(job.id, "downloading", "complete")
+    prog.push(job.id, "downloading", "complete", message=f"Downloaded {len(band_paths)} bands")
 
     # DEM
     if cfg.aoi.bbox:
@@ -100,12 +101,12 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db, cancel: "threadin
 
     _check_cancel(cancel, job.id)
     _set_status(job.id, JobStatus.PREPROCESSING)
-    prog.push(job.id, "preprocessing", "running")
+    prog.push(job.id, "preprocessing", "running", message="Stacking bands + resampling to 10 m")
 
     band_stack_path = interim_dir / "bands_stack.tif"
     bbox = tuple(cfg.aoi.bbox) if cfg.aoi.bbox else None
     stack_bands(band_paths=band_paths, output_path=band_stack_path, bbox=bbox)
-    prog.push(job.id, "preprocessing", "complete")
+    prog.push(job.id, "preprocessing", "complete", message="Band stack ready")
 
     out_dir = Path(cfg.export.output_dir)
     orch = Orchestrator(output_dir=out_dir, force=False)
@@ -113,10 +114,10 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db, cancel: "threadin
     # Spectral indices
     _check_cancel(cancel, job.id)
     _set_status(job.id, JobStatus.SPECTRAL)
-    prog.push(job.id, "spectral", "running")
+    prog.push(job.id, "spectral", "running", message="Computing NDVI, Iron Oxide, Clay indices")
     indices_dir = out_dir / "indices"
     orch.run_stage(SpectralIndexStage(output_dir=indices_dir, band_stack_path=band_stack_path))
-    prog.push(job.id, "spectral", "complete")
+    prog.push(job.id, "spectral", "complete", message="Spectral indices ready")
     gc.collect()
     try:
         from osgeo import gdal
@@ -127,7 +128,7 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db, cancel: "threadin
     # Structural
     _check_cancel(cancel, job.id)
     _set_status(job.id, JobStatus.STRUCTURAL)
-    prog.push(job.id, "structural", "running")
+    prog.push(job.id, "structural", "running", message="Computing hillshade + lineament density")
     structural_dir = out_dir / "structural"
     dem_files = list((raw_dir / "dem").glob("*.hgt")) if (raw_dir / "dem").exists() else []
     if dem_files:
@@ -143,7 +144,7 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db, cancel: "threadin
     # Prospectivity
     _check_cancel(cancel, job.id)
     _set_status(job.id, JobStatus.PROSPECTIVITY)
-    prog.push(job.id, "prospectivity", "running")
+    prog.push(job.id, "prospectivity", "running", message="Running weighted overlay model")
     orch.run_stage(ProspectivityStage(
         output_dir=out_dir, indices_dir=indices_dir,
         structural_dir=structural_dir, config=cfg,
@@ -153,7 +154,7 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db, cancel: "threadin
     # Ranking
     _check_cancel(cancel, job.id)
     _set_status(job.id, JobStatus.RANKING)
-    prog.push(job.id, "ranking", "running")
+    prog.push(job.id, "ranking", "running", message="Clustering high-score zones + ranking")
     orch.run_stage(RankingStage(
         output_dir=out_dir,
         prospectivity_path=out_dir / "prospectivity.tif",
