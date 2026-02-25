@@ -107,6 +107,7 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db) -> None:
             output_dir=structural_dir,
             dem_path=dem_files[0],
             config=cfg.structural,
+            bbox=bbox,
         ))
     prog.push(job.id, "structural", "complete")
     gc.collect()  # release structural arrays before prospectivity
