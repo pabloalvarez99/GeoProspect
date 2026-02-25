@@ -60,7 +60,14 @@ export default function JobCard({ job }) {
           )}
         </div>
       </div>
-      <p className="text-gray-400 text-xs">{new Date(job.created_at).toLocaleString()}</p>
+      <div className="flex items-center gap-2 mt-1">
+        <p className="text-gray-400 text-xs">{new Date(job.created_at).toLocaleDateString()}</p>
+        {job.bbox && (
+          <p className="text-gray-600 text-xs">
+            [{job.bbox[0].toFixed(1)}°, {job.bbox[1].toFixed(1)}°]
+          </p>
+        )}
+      </div>
       {job.error && job.error !== 'Cancelled by user' && (
         <p className="text-red-400 text-xs mt-1 truncate" title={job.error}>{job.error}</p>
       )}

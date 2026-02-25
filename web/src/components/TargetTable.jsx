@@ -2,6 +2,26 @@ import { useQuery } from '@tanstack/react-query'
 import { fetchTargets } from '../api/jobs'
 import { API_BASE, authHeaders } from '../api/client'
 
+function DownloadBtn({ jobId, fmt, filename, label, blue = false }) {
+  const handleClick = async () => {
+    const res = await fetch(`${API_BASE}/jobs/${jobId}/download/${fmt}`, { headers: authHeaders() })
+    if (!res.ok) return
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url; a.download = filename; a.click()
+    URL.revokeObjectURL(url)
+  }
+  return (
+    <button
+      onClick={handleClick}
+      className={`block w-full text-center text-xs rounded py-2 transition ${
+        blue ? 'bg-blue-800 hover:bg-blue-700' : 'bg-gray-700 hover:bg-gray-600'
+      }`}
+    >{label}</button>
+  )
+}
+
 export default function TargetTable({ jobId, onTargetClick }) {
   const { data } = useQuery({
     queryKey: ['targets', jobId],
@@ -42,34 +62,9 @@ export default function TargetTable({ jobId, onTargetClick }) {
         })}
       </div>
       <div className="p-3 border-t border-gray-800 space-y-2">
-        <button
-          onClick={async () => {
-            const res = await fetch(`${API_BASE}/jobs/${jobId}/download/excel`, { headers: authHeaders() })
-            if (!res.ok) return
-            const blob = await res.blob()
-            const url = URL.createObjectURL(blob)
-            const a = document.createElement('a')
-            a.href = url; a.download = 'excel.zip'; a.click()
-            URL.revokeObjectURL(url)
-          }}
-          className="block w-full text-center text-xs bg-gray-700 hover:bg-gray-600 rounded py-2 transition"
-        >
-          ⬇ Download Excel
-        </button>
-        <button
-          onClick={async () => {
-            const res = await fetch(`${API_BASE}/jobs/${jobId}/download/report.pdf`, { headers: authHeaders() })
-            if (!res.ok) return
-            const blob = await res.blob()
-            const url = URL.createObjectURL(blob)
-            const a = document.createElement('a')
-            a.href = url; a.download = 'report.pdf'; a.click()
-            URL.revokeObjectURL(url)
-          }}
-          className="block w-full text-center text-xs bg-blue-800 hover:bg-blue-700 rounded py-2 transition"
-        >
-          ⬇ Download PDF Report
-        </button>
+        <DownloadBtn jobId={jobId} fmt="excel" filename="excel.zip" label="⬇ Excel" />
+        <DownloadBtn jobId={jobId} fmt="qgis" filename="qgis.zip" label="⬇ QGIS Project" />
+        <DownloadBtn jobId={jobId} fmt="report.pdf" filename="report.pdf" label="⬇ PDF Report" mime="application/pdf" blue />
       </div>
     </div>
   )
