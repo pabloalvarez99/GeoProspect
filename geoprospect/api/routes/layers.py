@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
-from geoprospect.api.deps import get_db, get_current_user
+from geoprospect.api.deps import get_db, get_current_user, get_current_user_sse
 from geoprospect.api.models import Job, User
 
 router = APIRouter(tags=["layers"])
@@ -59,7 +59,7 @@ def get_tile(
     x: int,
     y: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user_sse),
 ):
     job = db.get(Job, job_id)
     if not job:

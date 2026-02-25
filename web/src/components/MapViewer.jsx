@@ -4,6 +4,11 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import { fetchLayers } from '../api/jobs'
 import LayerPanel from './LayerPanel'
 
+const tileUrl = (jobId, layer) => {
+  const token = localStorage.getItem('gp_token')
+  return `/api/tiles/${jobId}/${layer}/{z}/{x}/{y}.png?token=${token}`
+}
+
 const MapViewer = memo(function MapViewer({ jobId, compareMode = false }) {
   const mapRef = useRef(null)
   const mapInstance = useRef(null)
@@ -39,7 +44,7 @@ const MapViewer = memo(function MapViewer({ jobId, compareMode = false }) {
 
       map.addSource('geo-raster', {
         type: 'raster',
-        tiles: [`/api/tiles/${jobId}/prospectivity/{z}/{x}/{y}.png`],
+        tiles: [tileUrl(jobId, 'prospectivity')],
         tileSize: 256,
       })
       map.addLayer({
@@ -78,9 +83,7 @@ const MapViewer = memo(function MapViewer({ jobId, compareMode = false }) {
   useEffect(() => {
     const map = mapInstance.current
     if (!map || !map.getSource('geo-raster')) return
-    map.getSource('geo-raster').setTiles([
-      `/api/tiles/${jobId}/${activeLayer}/{z}/{x}/{y}.png`,
-    ])
+    map.getSource('geo-raster').setTiles([tileUrl(jobId, activeLayer)])
   }, [activeLayer, jobId])
 
   // Update opacity without re-creating map
