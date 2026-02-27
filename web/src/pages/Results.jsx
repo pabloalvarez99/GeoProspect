@@ -7,6 +7,7 @@ import ProgressStream from '../components/ProgressStream'
 import MapViewer from '../components/MapViewer'
 import TargetTable from '../components/TargetTable'
 import AIChatPanel from '../components/AIChatPanel'
+import AIReportPanel from '../components/AIReportPanel'
 import Spinner from '../components/Spinner'
 
 function FailedView({ error, onNew, onRetry }) {
@@ -74,6 +75,7 @@ export default function Results() {
   const nav = useNavigate()
   const flyToRef = useRef(null)
   const [showAI, setShowAI] = useState(false)
+  const [showReport, setShowReport] = useState(false)
   const { data: quality } = useQuery({
     queryKey: ['quality', id],
     queryFn: () => apiFetch(`/jobs/${id}/quality`),
@@ -149,6 +151,13 @@ export default function Results() {
           {job.status === 'complete' && (
             <>
               <button
+                onClick={() => setShowReport(true)}
+                className="text-sm px-3 py-1.5 rounded-lg bg-gray-800 text-gray-300 hover:bg-gray-700 transition flex items-center gap-1.5"
+                title="Generar informe geológico completo con IA"
+              >
+                📄 Informe IA
+              </button>
+              <button
                 onClick={() => setShowAI(v => !v)}
                 className={`text-sm px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 ${
                   showAI
@@ -178,6 +187,9 @@ export default function Results() {
             <TargetTable jobId={id} onTargetClick={(lon, lat) => flyToRef.current?.(lon, lat)} />
             {showAI && (
               <AIChatPanel jobId={id} onClose={() => setShowAI(false)} />
+            )}
+            {showReport && (
+              <AIReportPanel jobId={id} jobName={job.name} onClose={() => setShowReport(false)} />
             )}
           </>
         ) : (

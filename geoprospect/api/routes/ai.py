@@ -152,6 +152,40 @@ CONTEXTO DEL JOB:
 {job_context}
 """
 
+_REPORT_PROMPT = """\
+Eres un experto en exploración minera en la Región de Coquimbo, Chile. \
+Genera un informe técnico-geológico profesional basado en los resultados del análisis de prospectividad.
+
+El informe debe tener las siguientes secciones:
+
+## 1. Resumen Ejecutivo
+Síntesis de 2-3 párrafos sobre los resultados, targets identificados y recomendaciones clave.
+
+## 2. Metodología
+Descripción del análisis realizado (Sentinel-2, índices espectrales, análisis estructural, scoring de prospectividad).
+
+## 3. Resultados — Targets de Exploración
+Para cada target identificado, incluye:
+- Coordenadas y área
+- Score de prospectividad e índices espectrales dominantes
+- Hipótesis de mineralización (tipo de depósito, estilo)
+- Nivel de prioridad (Alta / Media / Baja)
+
+## 4. Interpretación Geológica Regional
+Contexto metalogénico de la Región de Coquimbo. Correlación con unidades geológicas conocidas, \
+sistemas de fallas y targets históricos de la zona.
+
+## 5. Recomendaciones y Próximos Pasos
+Trabajos de terreno sugeridos, orden de visita, estudios complementarios \
+(geoquímica, magnetometría, muestreo), y áreas de seguimiento.
+
+DATOS DEL ANÁLISIS:
+{job_context}
+
+Genera el informe completo con terminología geológica precisa y profesional. \
+Usa formato Markdown con headers (##), listas y énfasis donde corresponda.
+"""
+
 # ---------------------------------------------------------------------------
 # Request / Response models
 # ---------------------------------------------------------------------------
@@ -288,3 +322,36 @@ def interpret_target(
         "interpretation": interpretation,
         "target_data": {k: _to_python(v) for k, v in dict(row.drop("geometry")).items()},
     }
+
+
+@router.post("/{job_id}/report")
+def generate_report(
+    job_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Stream a full geological prospecting report as Markdown, powered by Claude Sonnet."""
+    job = db.get(Job, job_id)
+    if not job:
+        raise HTTPException(status_code=404)
+
+    client = _require_anthropic()
+    job_context = _build_job_context(job)
+    prompt = _REPORT_PROMPT.format(job_context=job_context)
+
+    def generate():
+        import anthropic
+        try:
+            with client.messages.stream(
+                model="claude-sonnet-4-6",
+                max_tokens=4096,
+                messages=[{"role": "user", "content": prompt}],
+            ) as stream:
+                for text in stream.text_stream:
+                    yield f"data: {json.dumps({'text': text})}\n\n"
+            yield "data: [DONE]\n\n"
+        except anthropic.APIError as exc:
+            logger.error("Claude API error in report generation: %s", exc)
+            yield f"data: {json.dumps({'error': str(exc)})}\n\n"
+
+    return StreamingResponse(generate(), media_type="text/event-stream")

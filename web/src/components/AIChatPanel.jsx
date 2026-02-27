@@ -9,7 +9,7 @@ export default function AIChatPanel({ jobId, onClose }) {
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      content: '¡Hola! Soy tu asistente geológico. Tengo acceso completo a los resultados de este análisis — targets, scores, índices espectrales y lineamientos estructurales.\n\n¿En qué puedo ayudarte? Puedes preguntarme sobre los clusters identificados, posibles mineralizaciones, o comparar zonas de interés.',
+      content: '¡Hola! Soy tu asistente de exploración geológica, especializado en la franja metalogénica de Coquimbo.\n\nTengo acceso completo a los resultados de este análisis: targets identificados, scores de prospectividad, índices espectrales (Óxido de Fe, Arcilla-Mineral, NDVI) y densidad de lineamientos estructurales.\n\nUsa las consultas frecuentes de abajo o escribe cualquier pregunta sobre los resultados.',
     },
   ])
   const [input, setInput] = useState('')
@@ -140,9 +140,10 @@ export default function AIChatPanel({ jobId, onClose }) {
   }
 
   const QUICK_PROMPTS = [
-    '¿Cuál es el target más prometedor y por qué?',
-    '¿Qué tipo de depósito sugiere la firma espectral?',
-    'Resume los resultados para un informe ejecutivo',
+    { label: '🎯 Target prioritario', text: '¿Cuál es el target más prometedor? Justifica con los scores e índices espectrales.' },
+    { label: '⛏ Tipo de depósito', text: '¿Qué estilo de mineralización sugieren las firmas espectrales? Considera el contexto de Coquimbo (IOCG, skarn, pórfido Cu-Au).' },
+    { label: '🗺 Plan de terreno', text: 'Basado en los targets, ¿qué tipo de trabajo de terreno recomendarías como siguiente paso?' },
+    { label: '📋 Informe ejecutivo', text: 'Redacta un resumen ejecutivo de los resultados para presentar a la gerencia. Incluye conclusiones y recomendaciones.' },
   ]
 
   return (
@@ -185,8 +186,8 @@ export default function AIChatPanel({ jobId, onClose }) {
               }`}
             >
               {msg.content}
-              {msg.role === 'assistant' && isStreaming && i === messages.length - 1 && msg.content === '' && (
-                <span className="inline-flex gap-0.5 ml-1">
+              {msg.role === 'assistant' && isStreaming && i === messages.length - 1 && (
+                <span className="inline-flex gap-0.5 ml-1 align-middle">
                   <span className="animate-bounce w-1 h-1 bg-gray-400 rounded-full" style={{ animationDelay: '0ms' }} />
                   <span className="animate-bounce w-1 h-1 bg-gray-400 rounded-full" style={{ animationDelay: '150ms' }} />
                   <span className="animate-bounce w-1 h-1 bg-gray-400 rounded-full" style={{ animationDelay: '300ms' }} />
@@ -201,14 +202,14 @@ export default function AIChatPanel({ jobId, onClose }) {
       {/* Quick prompts (show only at start) */}
       {messages.length <= 1 && (
         <div className="px-4 py-2 border-t border-gray-800 space-y-1 shrink-0">
-          <p className="text-xs text-gray-600 mb-1.5">Sugerencias rápidas:</p>
+          <p className="text-xs text-gray-600 mb-1.5">Consultas frecuentes:</p>
           {QUICK_PROMPTS.map((p, i) => (
             <button
               key={i}
-              onClick={() => { setInput(p); inputRef.current?.focus() }}
+              onClick={() => { setInput(p.text); inputRef.current?.focus() }}
               className="w-full text-left text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg px-3 py-2 transition"
             >
-              {p}
+              {p.label}
             </button>
           ))}
         </div>

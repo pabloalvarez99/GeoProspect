@@ -17,6 +17,7 @@ const BACKEND_URL = `http://127.0.0.1:${API_PORT}`
 
 let backendProcess = null
 let mainWindow = null
+let splashWindow = null
 
 // ---------------------------------------------------------------------------
 // Backend lifecycle
@@ -90,6 +91,30 @@ function waitForBackend(maxRetries = 40, intervalMs = 750) {
 
     check()
   })
+}
+
+// ---------------------------------------------------------------------------
+// Splash screen
+// ---------------------------------------------------------------------------
+
+function createSplash() {
+  splashWindow = new BrowserWindow({
+    width: 380,
+    height: 340,
+    frame: false,
+    resizable: false,
+    center: true,
+    backgroundColor: '#0f172a',
+    webPreferences: { nodeIntegration: false, contextIsolation: true },
+  })
+  splashWindow.loadFile(path.join(__dirname, 'loading.html'))
+}
+
+function closeSplash() {
+  if (splashWindow && !splashWindow.isDestroyed()) {
+    splashWindow.close()
+    splashWindow = null
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -181,10 +206,12 @@ app.whenReady().then(async () => {
   buildMenu()
 
   if (!isDev) {
+    createSplash()
     startBackend()
     try {
       await waitForBackend()
     } catch (err) {
+      closeSplash()
       dialog.showErrorBox(
         'GeoProspect — Error de inicio',
         `${err.message}\n\nVerifica que Python y las dependencias del proyecto estén instaladas correctamente.`
@@ -192,6 +219,7 @@ app.whenReady().then(async () => {
       app.quit()
       return
     }
+    closeSplash()
   }
 
   createWindow()

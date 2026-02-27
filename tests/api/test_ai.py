@@ -273,6 +273,71 @@ class TestJobChat:
 
 
 # ---------------------------------------------------------------------------
+# generate_report endpoint
+# ---------------------------------------------------------------------------
+
+class TestGenerateReport:
+    def test_job_not_found_returns_404(self, client, auth_headers):
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "sk-test"}, clear=False):
+            r = client.post("/api/jobs/bad-id/report", headers=auth_headers)
+        assert r.status_code == 404
+
+    def test_no_api_key_returns_503(self, client, auth_headers, db_session, tmp_path):
+        job = _make_job(db_session, data_dir=str(tmp_path))
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": ""}, clear=False):
+            r = client.post(f"/api/jobs/{job.id}/report", headers=auth_headers)
+        assert r.status_code == 503
+
+    def test_streams_report_text(self, client, auth_headers, db_session, tmp_path):
+        job = _make_job(db_session, data_dir=str(tmp_path))
+        r = _stream_chat(client, job.id, auth_headers, texts=["## Resumen\n", "Resultados del análisis."])
+        # Reuse _stream_chat path but call report endpoint directly
+        mock_client = _make_streaming_client(["## Resumen\n", "Resultados.", " Coquimbo."])
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "sk-test"}, clear=False):
+            with patch("geoprospect.api.routes.ai._require_anthropic", return_value=mock_client):
+                with patch("geoprospect.api.routes.ai._build_job_context", return_value="ctx"):
+                    r = client.post(f"/api/jobs/{job.id}/report", headers=auth_headers)
+        assert r.status_code == 200
+        assert "Resumen" in r.text
+        assert "[DONE]" in r.text
+
+    def test_report_uses_sonnet_model(self, client, auth_headers, db_session, tmp_path):
+        """Verify report uses Sonnet (not Haiku) for higher quality output."""
+        job = _make_job(db_session, data_dir=str(tmp_path))
+        mock_client = _make_streaming_client(["text"])
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "sk-test"}, clear=False):
+            with patch("geoprospect.api.routes.ai._require_anthropic", return_value=mock_client):
+                with patch("geoprospect.api.routes.ai._build_job_context", return_value="ctx"):
+                    client.post(f"/api/jobs/{job.id}/report", headers=auth_headers)
+        call_kwargs = mock_client.messages.stream.call_args
+        model = call_kwargs.kwargs.get("model", "")
+        assert "sonnet" in model
+
+    def test_handles_api_error_in_stream(self, client, auth_headers, db_session, tmp_path):
+        """When Claude raises APIError during report, stream yields error event."""
+        import anthropic as real_anthropic
+
+        class _ErrStreamCM:
+            def __enter__(self): return self
+            def __exit__(self, *a): pass
+
+            @property
+            def text_stream(self):
+                raise real_anthropic.APIError("rate limit", request=MagicMock(), body={})
+
+        mock_client = MagicMock()
+        mock_client.messages.stream.return_value = _ErrStreamCM()
+
+        job = _make_job(db_session, data_dir=str(tmp_path))
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "sk-test"}, clear=False):
+            with patch("geoprospect.api.routes.ai._require_anthropic", return_value=mock_client):
+                with patch("geoprospect.api.routes.ai._build_job_context", return_value="ctx"):
+                    r = client.post(f"/api/jobs/{job.id}/report", headers=auth_headers)
+        assert r.status_code == 200
+        assert "error" in r.text
+
+
+# ---------------------------------------------------------------------------
 # interpret_target endpoint
 # ---------------------------------------------------------------------------
 
