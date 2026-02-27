@@ -1,0 +1,50 @@
+{
+  "name": "geoprospect-desktop",
+  "version": "0.1.0",
+  "description": "GeoProspect — Plataforma de Prospección Minera",
+  "main": "electron/main.js",
+  "private": true,
+  "scripts": {
+    "electron:dev": "concurrently -n \"vite,python,electron\" -c \"cyan,yellow,green\" \"npm run --prefix web dev:electron\" \"python -m uvicorn geoprospect.api.main:app --host 127.0.0.1 --port 8000 --reload\" \"wait-on http://127.0.0.1:8000/api/health http://localhost:5173 && cross-env ELECTRON_DEV=1 electron .\"",
+    "electron:build": "npm run --prefix web build:electron && electron-builder --dir",
+    "electron:dist": "npm run --prefix web build:electron && electron-builder",
+    "electron:pack": "npm run --prefix web build:electron && electron-builder --dir --config.compression=store"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "cross-env": "^7.0.3",
+    "electron": "^33.4.0",
+    "electron-builder": "^25.1.8",
+    "wait-on": "^8.0.1"
+  },
+  "build": {
+    "appId": "cl.geoprospect.app",
+    "productName": "GeoProspect",
+    "directories": {
+      "output": "dist-electron"
+    },
+    "files": [
+      "electron/**/*",
+      "web/dist/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "web/public/icon.ico"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "web/public/icon.icns",
+      "category": "public.app-category.productivity"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "web/public/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerLanguages": ["es_CL"],
+      "language": "3082"
+    }
+  }
+}

@@ -50,8 +50,17 @@ def _get_worker_engine():
         with _WorkerSession() as s:
             s.add(User(username="testuser", hashed_password=auth_module.hash_password("testpass")))
             s.commit()
-    # Always reassert the override — other test modules may have cleared it
-    app.dependency_overrides[deps.get_db] = lambda: _WorkerSession()
+    # Always reassert the override — other test modules may have cleared it.
+    # Use a generator so FastAPI calls session.close() after each request;
+    # a plain lambda never closes sessions and exhausts the connection pool.
+    def _test_db():
+        db = _WorkerSession()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[deps.get_db] = _test_db
     return _worker_engine, _WorkerSession
 
 

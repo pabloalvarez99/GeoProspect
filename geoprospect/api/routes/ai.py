@@ -27,6 +27,13 @@ def _output_dir(job: Job) -> Path:
     return Path(job.data_dir) / "outputs"
 
 
+def _to_python(v: Any) -> Any:
+    """Convert numpy/pandas scalar to a native Python type for JSON serialization."""
+    if hasattr(v, "item"):  # numpy scalar (int64, float64, etc.)
+        return v.item()
+    return v
+
+
 def _require_anthropic():
     """Return Anthropic client or raise 503 if key is not configured."""
     key = os.getenv("ANTHROPIC_API_KEY", "")
@@ -279,5 +286,5 @@ def interpret_target(
     return {
         "cluster_id": cluster_id,
         "interpretation": interpretation,
-        "target_data": dict(row.drop("geometry")),
+        "target_data": {k: _to_python(v) for k, v in dict(row.drop("geometry")).items()},
     }
