@@ -23,6 +23,7 @@ REQUIRED_BANDS: dict[str, str] = {
     "B08": "R10m",
     "B11": "R20m",
     "B12": "R20m",
+    "SCL": "R20m",   # Scene Classification Layer for cloud masking
 }
 
 

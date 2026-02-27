@@ -105,7 +105,12 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db, cancel: "threadin
 
     band_stack_path = interim_dir / "bands_stack.tif"
     bbox = tuple(cfg.aoi.bbox) if cfg.aoi.bbox else None
-    stack_bands(band_paths=band_paths, output_path=band_stack_path, bbox=bbox)
+    stack_bands(
+        band_paths=band_paths,
+        output_path=band_stack_path,
+        bbox=bbox,
+        scl_path=band_paths.get("SCL"),
+    )
     prog.push(job.id, "preprocessing", "complete", message="Band stack ready")
 
     out_dir = Path(cfg.export.output_dir)

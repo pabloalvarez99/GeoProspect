@@ -62,6 +62,66 @@ def test_stack_bands_bbox_crops_output(tmp_path):
         assert src.width < 100
 
 
+def test_scl_cloud_masking_zeroes_cloud_pixels(tmp_path):
+    """SCL values 8/9/10 (cloud) are zeroed in all band channels."""
+    # All bands filled with 5000
+    bands = {}
+    for name in ["B02", "B04", "B08", "B11", "B12"]:
+        p = tmp_path / f"{name}.tif"
+        make_test_tif(p, np.full((10, 10), 5000, dtype=np.uint16))
+        bands[name] = p
+
+    # SCL: left 5 columns = 8 (cloud), right 5 columns = 4 (vegetation/clear)
+    scl_data = np.full((10, 10), 4, dtype=np.uint8)
+    scl_data[:, :5] = 8
+    scl_path = tmp_path / "SCL.tif"
+    make_test_tif(scl_path, scl_data)
+
+    out = tmp_path / "stack_scl.tif"
+    stack_bands(band_paths=bands, output_path=out, target_shape=(10, 10), scl_path=scl_path)
+
+    with rasterio.open(out) as src:
+        data = src.read(1)
+        assert data[:, :5].max() == pytest.approx(0.0)       # cloud pixels zeroed
+        assert data[:, 5:].mean() == pytest.approx(5000.0, rel=1e-2)  # clear pixels kept
+
+
+def test_scl_clear_pixels_preserved(tmp_path):
+    """When all SCL pixels are clear (value 4), no masking occurs."""
+    bands = {}
+    for name in ["B02", "B04", "B08", "B11", "B12"]:
+        p = tmp_path / f"{name}.tif"
+        make_test_tif(p, np.full((10, 10), 3000, dtype=np.uint16))
+        bands[name] = p
+
+    scl_data = np.full((10, 10), 4, dtype=np.uint8)  # all clear
+    scl_path = tmp_path / "SCL.tif"
+    make_test_tif(scl_path, scl_data)
+
+    out = tmp_path / "stack_clear.tif"
+    stack_bands(band_paths=bands, output_path=out, target_shape=(10, 10), scl_path=scl_path)
+
+    with rasterio.open(out) as src:
+        data = src.read(1)
+        assert data.mean() == pytest.approx(3000.0, rel=1e-2)
+
+
+def test_scl_missing_file_does_not_crash(tmp_path):
+    """If scl_path does not exist, stack_bands proceeds without masking."""
+    bands = {}
+    for name in ["B02", "B04", "B08", "B11", "B12"]:
+        p = tmp_path / f"{name}.tif"
+        make_test_tif(p, np.full((10, 10), 2000, dtype=np.uint16))
+        bands[name] = p
+
+    out = tmp_path / "stack_no_scl.tif"
+    stack_bands(band_paths=bands, output_path=out, target_shape=(10, 10),
+                scl_path=tmp_path / "nonexistent_SCL.tif")
+
+    with rasterio.open(out) as src:
+        assert src.read(1).mean() == pytest.approx(2000.0, rel=1e-2)
+
+
 def test_reproject_bbox_no_op_for_wgs84():
     bbox = (10.0, -20.0, 15.0, -15.0)
     assert _reproject_bbox(bbox, _WGS84) == bbox

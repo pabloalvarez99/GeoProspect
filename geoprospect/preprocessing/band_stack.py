@@ -44,11 +44,17 @@ def _clamp_window(win: rasterio.windows.Window, full_width: int, full_height: in
     return rasterio.windows.Window(col, row, w, h)
 
 
+# SCL values considered cloudy/invalid: no-data, saturated, cloud shadow,
+# cloud medium probability, cloud high probability, thin cirrus.
+_CLOUD_SCL = frozenset([0, 1, 3, 8, 9, 10])
+
+
 def stack_bands(
     band_paths: dict[str, Path],
     output_path: Path,
     target_shape: tuple[int, int] | None = None,
     bbox: tuple[float, float, float, float] | None = None,
+    scl_path: Path | None = None,
 ) -> Path:
     """
     Stack 5 Sentinel-2 bands into a single multi-band GeoTIFF.
@@ -98,6 +104,16 @@ def stack_bands(
         else:
             band_aoi_wins[band_name] = None
 
+    # Precompute SCL AOI window (same logic as 20m bands)
+    scl_aoi_win: rasterio.windows.Window | None = None
+    if scl_path and Path(scl_path).exists() and bbox:
+        with rasterio.open(scl_path) as src:
+            bbox_native = _reproject_bbox(bbox, src.crs)
+            scl_aoi_win = _clamp_window(
+                rasterio.windows.from_bounds(*bbox_native, transform=src.transform).round_lengths().round_offsets(),
+                src.width, src.height,
+            )
+
     profile.update(
         count=len(BAND_ORDER),
         dtype=rasterio.float32,
@@ -115,6 +131,37 @@ def stack_bands(
             for col_off in range(0, target_shape[1], _CHUNK):
                 chunk_w = min(_CHUNK, target_shape[1] - col_off)
                 out_win = rasterio.windows.Window(col_off, row_off, chunk_w, chunk_h)
+
+                # Build cloud mask from SCL for this chunk
+                cloud_mask: np.ndarray | None = None
+                if scl_path and Path(scl_path).exists():
+                    try:
+                        with rasterio.open(scl_path) as src_scl:
+                            aoi = scl_aoi_win
+                            if aoi is not None:
+                                scale_y = target_shape[0] / aoi.height
+                                scale_x = target_shape[1] / aoi.width
+                                src_win = rasterio.windows.Window(
+                                    aoi.col_off + col_off / scale_x,
+                                    aoi.row_off + row_off / scale_y,
+                                    chunk_w / scale_x,
+                                    chunk_h / scale_y,
+                                )
+                            else:
+                                scale_y = target_shape[0] / src_scl.height
+                                scale_x = target_shape[1] / src_scl.width
+                                src_win = rasterio.windows.Window(
+                                    col_off / scale_x, row_off / scale_y,
+                                    chunk_w / scale_x, chunk_h / scale_y,
+                                )
+                            scl_chunk = src_scl.read(
+                                1, window=src_win,
+                                out_shape=(chunk_h, chunk_w),
+                                resampling=Resampling.nearest,
+                            )
+                        cloud_mask = np.isin(scl_chunk, list(_CLOUD_SCL))
+                    except Exception as e:
+                        logger.warning(f"SCL cloud masking failed for chunk ({row_off},{col_off}): {e}")
 
                 for band_idx, band_name in enumerate(BAND_ORDER, start=1):
                     with rasterio.open(band_paths[band_name]) as src:
@@ -161,7 +208,10 @@ def stack_bands(
                             else:
                                 data = src.read(1, window=out_win)
 
-                    dst.write(data.astype(np.float32), band_idx, window=out_win)
+                    data = data.astype(np.float32)
+                    if cloud_mask is not None:
+                        data[cloud_mask] = 0.0
+                    dst.write(data, band_idx, window=out_win)
 
     logger.info(f"Band stack saved to {output_path} shape={target_shape}")
     return output_path
