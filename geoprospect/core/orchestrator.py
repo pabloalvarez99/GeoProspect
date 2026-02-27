@@ -24,15 +24,15 @@ class Orchestrator:
         """Run a stage, skipping if cached and force=False."""
         if not self.force and stage.is_cached():
             logger.info(f"[SKIP] {stage.stage_name} — cached outputs found")
-            console.print(f"  [dim]↩ {stage.stage_name} (cached)[/dim]")
+            console.print(f"  [dim]~ {stage.stage_name} (cached)[/dim]")
             result = StageResult(stage_name=stage.stage_name, skipped=True)
             self.results[stage.stage_name] = result
             return result
 
-        console.print(f"  [bold cyan]▶ {stage.stage_name}[/bold cyan]")
+        console.print(f"  [bold cyan]>> {stage.stage_name}[/bold cyan]")
         result = stage.process(**kwargs)
         self.results[stage.stage_name] = result
-        console.print(f"  [green]✓ {stage.stage_name}[/green]")
+        console.print(f"  [green]+ {stage.stage_name}[/green]")
         return result
 
     def get_result(self, stage_name: str) -> StageResult | None:
