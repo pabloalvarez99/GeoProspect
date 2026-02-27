@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState } from 'react'
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { fetchLayers } from '../api/jobs'
+import { API_BASE } from '../api/client'
 import LayerPanel from './LayerPanel'
 
 const tileUrl = (jobId, layer) => {
@@ -16,6 +17,7 @@ const MapViewer = memo(function MapViewer({ jobId, bbox, compareMode = false, on
   const [layers, setLayers] = useState([])
   const [activeLayer, setActiveLayer] = useState('prospectivity')
   const [opacity, setOpacity] = useState(0.8)
+  const [coords, setCoords] = useState(null) // { lon, lat } while mouse over map
 
   // Re-create map only when jobId changes
   useEffect(() => {
@@ -84,8 +86,14 @@ const MapViewer = memo(function MapViewer({ jobId, bbox, compareMode = false, on
         })
       }
 
-      // Load targets GeoJSON
-      const res = await fetch(`/api/jobs/${jobId}/targets`, {
+      // Live coordinates on mouse move
+      map.on('mousemove', (e) => {
+        setCoords({ lon: e.lngLat.lng.toFixed(5), lat: e.lngLat.lat.toFixed(5) })
+      })
+      map.on('mouseleave', () => setCoords(null))
+
+      // Load targets GeoJSON (use API_BASE for Electron compatibility)
+      const res = await fetch(`${API_BASE}/jobs/${jobId}/targets`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('gp_token')}` },
       })
       if (res.ok) {
@@ -136,6 +144,12 @@ const MapViewer = memo(function MapViewer({ jobId, bbox, compareMode = false, on
           onOpacityChange={setOpacity}
         />
       </div>
+      {/* Live coordinate display */}
+      {coords && (
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 bg-gray-900/80 backdrop-blur-sm border border-gray-700 rounded-lg px-3 py-1.5 text-xs font-mono text-gray-300 pointer-events-none select-none">
+          {coords.lat}°, {coords.lon}°
+        </div>
+      )}
     </div>
   )
 })

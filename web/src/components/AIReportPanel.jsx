@@ -80,6 +80,75 @@ export default function AIReportPanel({ jobId, jobName, onClose }) {
     URL.revokeObjectURL(url)
   }
 
+  /** Convert Markdown text to basic HTML string for PDF printing */
+  const mdToHtml = (md) => {
+    const lines = md.split('\n')
+    const htmlLines = lines.map(line => {
+      if (line.startsWith('## ')) return `<h2>${esc(line.slice(3))}</h2>`
+      if (line.startsWith('# '))  return `<h1>${esc(line.slice(2))}</h1>`
+      if (line.startsWith('### ')) return `<h3>${esc(line.slice(4))}</h3>`
+      if (line.startsWith('- ') || line.startsWith('* '))
+        return `<li>${inlineHtml(line.slice(2))}</li>`
+      if (line.trim() === '') return '<br>'
+      return `<p>${inlineHtml(line)}</p>`
+    })
+    return htmlLines.join('\n')
+      .replace(/(<li>.*<\/li>\n?)+/g, m => `<ul>${m}</ul>`)
+  }
+
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+  const inlineHtml = (text) => {
+    return esc(text).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+  }
+
+  const printPdf = () => {
+    const html = mdToHtml(reportMd)
+    const date = new Date().toLocaleDateString('es-CL', { year: 'numeric', month: 'long', day: 'numeric' })
+    const win = window.open('', '_blank', 'width=900,height=700')
+    win.document.write(`<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Informe Geológico — ${esc(jobName)}</title>
+  <style>
+    @page { margin: 20mm 15mm; }
+    body { font-family: Georgia, 'Times New Roman', serif; font-size: 11pt; color: #1a1a1a; line-height: 1.6; max-width: 800px; margin: 0 auto; }
+    h1 { font-size: 18pt; color: #1a5c2a; border-bottom: 2px solid #1a5c2a; padding-bottom: 6px; margin-top: 0; }
+    h2 { font-size: 13pt; color: #1a5c2a; margin-top: 24px; border-bottom: 1px solid #cce5d3; padding-bottom: 4px; }
+    h3 { font-size: 11pt; font-weight: bold; color: #2d6a4f; margin-top: 16px; }
+    p { margin: 6px 0; text-align: justify; }
+    ul { margin: 6px 0; padding-left: 20px; }
+    li { margin: 3px 0; }
+    strong { color: #1a3a28; }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; border-bottom: 3px solid #1a5c2a; padding-bottom: 12px; }
+    .header-title { font-size: 22pt; font-weight: bold; color: #1a5c2a; }
+    .header-meta { text-align: right; font-size: 9pt; color: #666; }
+    .footer { margin-top: 32px; padding-top: 8px; border-top: 1px solid #ccc; font-size: 8pt; color: #888; text-align: center; }
+    @media print { body { font-size: 10pt; } }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="header-title">GeoProspect</div>
+      <div style="font-size:10pt;color:#444;margin-top:2px">Plataforma de Prospección Minera</div>
+    </div>
+    <div class="header-meta">
+      Análisis: <strong>${esc(jobName)}</strong><br>
+      Fecha: ${date}<br>
+      Generado con Claude AI
+    </div>
+  </div>
+  ${html}
+  <div class="footer">Informe generado automáticamente por GeoProspect · Compañía Minera San Gerónimo · Distrito Talcuna-Tambillos, Región de Coquimbo</div>
+</body>
+</html>`)
+    win.document.close()
+    win.focus()
+    setTimeout(() => { win.print(); win.close() }, 500)
+  }
+
   // Simple markdown → styled text (headers, bold, bullets)
   const renderMd = (md) => {
     const lines = md.split('\n')
@@ -127,6 +196,13 @@ export default function AIReportPanel({ jobId, jobName, onClose }) {
           <div className="flex items-center gap-3">
             {status === 'done' && (
               <>
+                <button
+                  onClick={printPdf}
+                  className="text-xs bg-emerald-800 hover:bg-emerald-700 text-emerald-200 px-3 py-1.5 rounded-lg transition flex items-center gap-1"
+                  title="Exportar como PDF (impresión del navegador)"
+                >
+                  🖨 PDF
+                </button>
                 <button
                   onClick={downloadMd}
                   className="text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 px-3 py-1.5 rounded-lg transition flex items-center gap-1"

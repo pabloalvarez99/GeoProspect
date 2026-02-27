@@ -14,6 +14,20 @@ export default defineConfig(({ mode }) => {
         '/api': 'http://localhost:8000',
       },
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            // maplibre-gl is ~800 KB — isolate it so it's cached independently
+            maplibre: ['maplibre-gl'],
+            // React + router in one stable vendor chunk
+            vendor: ['react', 'react-dom', 'react-router-dom'],
+            // TanStack Query separate (changes less often)
+            query: ['@tanstack/react-query'],
+          },
+        },
+      },
+    },
     test: {
       environment: 'jsdom',
       globals: true,
