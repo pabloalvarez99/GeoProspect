@@ -13,6 +13,10 @@ RUN pip install --no-cache-dir -e ".[web,tiles]"
 COPY . .
 RUN pip install --no-cache-dir "rio-tiler>=6.0"
 
+# Persistent data directory — mount a Railway Volume at /data
+RUN mkdir -p /data/jobs && chmod 777 /data
+VOLUME ["/data"]
+
 EXPOSE 8000
 
 CMD ["sh", "-c", "uvicorn geoprospect.api.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

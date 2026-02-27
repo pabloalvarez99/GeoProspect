@@ -2,7 +2,7 @@ import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-_raw = os.getenv("DATABASE_URL", "sqlite:///./geoprospect.db")
+_raw = os.getenv("DATABASE_URL", "sqlite:////data/geoprospect.db")
 # Railway provides postgres:// but SQLAlchemy 2 requires postgresql://
 DATABASE_URL = _raw.replace("postgres://", "postgresql://", 1)
 
