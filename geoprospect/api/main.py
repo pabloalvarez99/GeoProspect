@@ -86,6 +86,7 @@ def _schedule_cleanup() -> None:
 
 
 @app.get("/api/health")
+@app.head("/api/health")
 def health():
     from geoprospect.api.database import SessionLocal
     from geoprospect.api.models import Job
