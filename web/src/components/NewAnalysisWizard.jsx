@@ -78,8 +78,8 @@ function WeightsStep({ form, mineral, onPreset, onWeightChange, onNdviChange, on
             className="w-full accent-emerald-500" />
         </label>
       ))}
-      <div className={`text-xs ${Math.abs(total - 1) < 0.01 ? 'text-gray-500' : 'text-red-400'}`}>
-        Suma de pesos: {total.toFixed(2)}{Math.abs(total - 1) >= 0.01 ? ' (debe ser 1.00)' : ''}
+      <div className={`text-xs ${Math.abs(total - 1) < 0.05 ? 'text-gray-500' : 'text-red-400'}`}>
+        Suma de pesos: {total.toFixed(2)}{Math.abs(total - 1) >= 0.05 ? ' (debe ser 1.00)' : ''}
       </div>
       <label className="block">
         <div className="flex justify-between text-sm">
@@ -139,7 +139,7 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cfg])
 
-  const weightsOk = Math.abs(form.weight_iron + form.weight_clay + form.weight_density - 1.0) < 1e-3
+  const weightsOk = Math.abs(form.weight_iron + form.weight_clay + form.weight_density - 1.0) < 0.05
 
   async function handleLaunch() {
     setLoading(true)
