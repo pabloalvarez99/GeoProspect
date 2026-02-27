@@ -26,13 +26,21 @@ VALID_CONFIG = {
 }
 
 
+def _get_test_db():
+    db = TestSession()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
 def setup_module():
     Base.metadata.drop_all(test_engine)
     Base.metadata.create_all(test_engine)
     with TestSession() as s:
         s.add(User(username="geo1", hashed_password=auth_module.hash_password("secret")))
         s.commit()
-    app.dependency_overrides[deps.get_db] = lambda: TestSession()
+    app.dependency_overrides[deps.get_db] = _get_test_db
 
 
 def teardown_module():
@@ -85,3 +93,45 @@ def test_create_job_requires_auth():
     client = TestClient(app)
     r = client.post("/api/jobs", json=VALID_CONFIG)
     assert r.status_code == 401
+
+
+def test_get_job_not_found():
+    client = TestClient(app)
+    token = get_token()
+    r = client.get("/api/jobs/nonexistent-id", headers={"Authorization": f"Bearer {token}"})
+    assert r.status_code == 404
+
+
+def test_retry_job():
+    client = TestClient(app)
+    token = get_token()
+    r = client.post("/api/jobs", json=VALID_CONFIG, headers={"Authorization": f"Bearer {token}"})
+    job_id = r.json()["id"]
+    r2 = client.post(f"/api/jobs/{job_id}/retry", headers={"Authorization": f"Bearer {token}"})
+    assert r2.status_code == 201
+    data = r2.json()
+    assert data["id"] != job_id
+    assert "(retry)" in data["name"]
+
+
+def test_retry_job_not_found():
+    client = TestClient(app)
+    token = get_token()
+    r = client.post("/api/jobs/nonexistent-id/retry", headers={"Authorization": f"Bearer {token}"})
+    assert r.status_code == 404
+
+
+def test_delete_job():
+    client = TestClient(app)
+    token = get_token()
+    r = client.post("/api/jobs", json=VALID_CONFIG, headers={"Authorization": f"Bearer {token}"})
+    job_id = r.json()["id"]
+    r2 = client.delete(f"/api/jobs/{job_id}", headers={"Authorization": f"Bearer {token}"})
+    assert r2.status_code == 204
+
+
+def test_delete_job_not_found():
+    client = TestClient(app)
+    token = get_token()
+    r = client.delete("/api/jobs/nonexistent-id", headers={"Authorization": f"Bearer {token}"})
+    assert r.status_code == 404
