@@ -112,3 +112,39 @@ def test_name_empty_rejected():
 def test_name_whitespace_only_rejected():
     with pytest.raises(Exception, match="empty"):
         JobCreate(**make(name="   "))
+
+
+# --- ndvi_threshold / score_threshold ---
+
+def test_ndvi_threshold_above_one_rejected():
+    with pytest.raises(Exception, match="0 and 1"):
+        JobCreate(**make(ndvi_threshold=1.5))
+
+
+def test_score_threshold_negative_rejected():
+    with pytest.raises(Exception, match="0 and 1"):
+        JobCreate(**make(score_threshold=-0.1))
+
+
+# --- top_n ---
+
+def test_top_n_too_large_rejected():
+    with pytest.raises(Exception, match="top_n"):
+        JobCreate(**make(top_n=101))
+
+
+def test_top_n_zero_rejected():
+    with pytest.raises(Exception, match="top_n"):
+        JobCreate(**make(top_n=0))
+
+
+# --- min_area_ha ---
+
+def test_min_area_ha_zero_rejected():
+    with pytest.raises(Exception, match="positive"):
+        JobCreate(**make(min_area_ha=0.0))
+
+
+def test_min_area_ha_negative_rejected():
+    with pytest.raises(Exception, match="positive"):
+        JobCreate(**make(min_area_ha=-1.0))

@@ -2,6 +2,7 @@
 import pytest
 from geoprospect.api.models import Job
 from geoprospect.api import progress as prog
+from geoprospect.api import auth as auth_module
 
 
 def test_sse_rejects_no_token(client):
@@ -30,6 +31,26 @@ def test_sse_404_for_missing_job(client, auth_headers):
     token = auth_headers["Authorization"].split(" ")[1]
     resp = client.get(f"/api/jobs/nonexistent-uuid/progress?token={token}")
     assert resp.status_code == 404
+
+
+def test_get_jobs_invalid_bearer_token(client):
+    """get_current_user raises 401 on malformed JWT (lines 35-36 deps.py)."""
+    resp = client.get("/api/jobs", headers={"Authorization": "Bearer not.a.valid.jwt"})
+    assert resp.status_code == 401
+
+
+def test_get_jobs_token_unknown_user(client):
+    """get_current_user raises 401 when decoded user doesn't exist in DB (line 39)."""
+    ghost_token = auth_module.create_access_token("ghost-user-nobody")
+    resp = client.get("/api/jobs", headers={"Authorization": f"Bearer {ghost_token}"})
+    assert resp.status_code == 401
+
+
+def test_sse_token_unknown_user(client):
+    """get_current_user_sse raises 401 when decoded user doesn't exist (line 62)."""
+    ghost_token = auth_module.create_access_token("ghost-user-nobody")
+    resp = client.get(f"/api/jobs/any-id/progress?token={ghost_token}")
+    assert resp.status_code == 401
 
 
 def test_sse_via_query_param_token(client, auth_headers, db_session):

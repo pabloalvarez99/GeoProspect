@@ -135,3 +135,28 @@ def test_delete_job_not_found():
     token = get_token()
     r = client.delete("/api/jobs/nonexistent-id", headers={"Authorization": f"Bearer {token}"})
     assert r.status_code == 404
+
+
+def test_retry_job_wrong_owner():
+    """retry_job returns 403 when another user owns the job (line 110)."""
+    from geoprospect.api.models import User
+    from geoprospect.api import auth as auth_module
+
+    # Create a second user directly in DB
+    with TestSession() as s:
+        if not s.query(User).filter_by(username="geo2").first():
+            s.add(User(username="geo2", hashed_password=auth_module.hash_password("secret2")))
+            s.commit()
+
+    client = TestClient(app)
+    token1 = get_token()  # geo1
+    r2 = client.post("/api/auth/login", data={"username": "geo2", "password": "secret2"})
+    token2 = r2.json()["access_token"]
+
+    # geo1 creates the job
+    r = client.post("/api/jobs", json=VALID_CONFIG, headers={"Authorization": f"Bearer {token1}"})
+    job_id = r.json()["id"]
+
+    # geo2 tries to retry it
+    r3 = client.post(f"/api/jobs/{job_id}/retry", headers={"Authorization": f"Bearer {token2}"})
+    assert r3.status_code == 403
