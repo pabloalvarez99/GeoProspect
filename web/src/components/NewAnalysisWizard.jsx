@@ -318,11 +318,14 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
       content: (
         <div className="space-y-2 text-sm">
           <p><span className="text-gray-400">Nombre:</span> {form.name}</p>
-          <p><span className="text-gray-400">Tile:</span> {form.tile} · {form.date}</p>
-          <p><span className="text-gray-400">BBox:</span> [{form.bbox.join(', ')}]</p>
-          <p><span className="text-gray-400">Pesos:</span> hierro {form.weight_iron} / arcilla {form.weight_clay} / densidad {form.weight_density}</p>
-          <p><span className="text-gray-400">Umbral NDVI:</span> {form.ndvi_threshold}</p>
-          <p><span className="text-gray-400">Top-N:</span> {form.top_n}</p>
+          <p><span className="text-gray-400">Tile:</span> <span className="font-mono">{form.tile}</span> · {form.date}</p>
+          <p><span className="text-gray-400">BBox:</span> <span className="font-mono text-xs">[{form.bbox.map(v => v.toFixed(2)).join(', ')}]</span></p>
+          <p>
+            <span className="text-gray-400">Mineral objetivo:</span>{' '}
+            {MINERAL_PRESETS.find(p => p.id === mineral)?.label ?? 'Personalizado'}
+          </p>
+          <p><span className="text-gray-400">Pesos:</span> Fe {form.weight_iron} / Ar {form.weight_clay} / Est {form.weight_density}</p>
+          <p><span className="text-gray-400">Umbral NDVI:</span> {form.ndvi_threshold} · <span className="text-gray-400">Top-N:</span> {form.top_n}</p>
           {error && <p className="text-red-400">{error}</p>}
         </div>
       ),
