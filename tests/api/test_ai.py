@@ -424,3 +424,55 @@ class TestInterpretTarget:
             with patch("geoprospect.api.routes.ai._require_anthropic", return_value=mock_client):
                 r = client.post(f"/api/jobs/{job.id}/targets/3/interpret", headers=auth_headers)
         assert r.status_code == 200
+
+
+# ---------------------------------------------------------------------------
+# Direct unit tests for helpers (to cover internal branches)
+# ---------------------------------------------------------------------------
+
+class TestToPythonHelper:
+    def test_numpy_scalar_converts(self):
+        import numpy as np
+        from geoprospect.api.routes.ai import _to_python
+        assert _to_python(np.int64(42)) == 42
+        assert isinstance(_to_python(np.int64(42)), int)
+
+    def test_plain_value_returned_unchanged(self):
+        from geoprospect.api.routes.ai import _to_python
+        assert _to_python("hello") == "hello"  # covers line 34 (return v)
+        assert _to_python(3.14) == 3.14
+        assert _to_python(None) is None
+
+
+class TestRequireAnthropicDirectly:
+    def test_success_returns_client(self):
+        """_require_anthropic returns a client when key is set (covers line 47)."""
+        from geoprospect.api.routes.ai import _require_anthropic
+        mock_anthropic_mod = MagicMock()
+        mock_client = MagicMock()
+        mock_anthropic_mod.Anthropic.return_value = mock_client
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "sk-test"}, clear=False):
+            with patch.dict(__import__("sys").modules, {"anthropic": mock_anthropic_mod}):
+                result = _require_anthropic()
+        mock_anthropic_mod.Anthropic.assert_called_once_with(api_key="sk-test")
+        assert result is mock_client
+
+
+class TestBuildJobContextDirectly:
+    def test_invalid_json_config_falls_back_gracefully(self, tmp_path):
+        """Covers lines 61-62: except Exception: pass in JSON parse block."""
+        from geoprospect.api.routes.ai import _build_job_context
+        job = Job(id="j1", name="test", status="complete", config="NOT_JSON_AT_ALL", data_dir=str(tmp_path))
+        result = _build_job_context(job)
+        # Should not raise; job name used as fallback
+        assert "test" in result
+
+    def test_gpkg_read_exception_adds_warning_line(self, tmp_path):
+        """Covers lines 109-111: except block when gpkg exists but can't be read."""
+        from geoprospect.api.routes.ai import _build_job_context
+        outputs = tmp_path / "outputs"
+        outputs.mkdir()
+        (outputs / "targets.gpkg").write_bytes(b"corrupted-data")
+        job = Job(id="j2", name="test", status="complete", config="{}", data_dir=str(tmp_path))
+        result = _build_job_context(job)
+        assert "no disponible" in result or "targets" in result
