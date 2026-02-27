@@ -80,13 +80,13 @@ export default function Results() {
     queryKey: ['ai-status', id],
     queryFn: () => apiFetch(`/jobs/${id}/ai/status`),
     retry: false,
-    enabled: !!id,
+    enabled: !!id && job?.status === 'complete',
   })
   const { data: quality } = useQuery({
     queryKey: ['quality', id],
     queryFn: () => apiFetch(`/jobs/${id}/quality`),
     retry: false,
-    enabled: !!id,
+    enabled: !!id && job?.status === 'complete',
   })
   const { data: job, isLoading, isError, refetch } = useQuery({
     queryKey: ['job', id],
