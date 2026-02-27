@@ -19,9 +19,12 @@ const MapViewer = memo(function MapViewer({ jobId, bbox, compareMode = false, on
   const [opacity, setOpacity] = useState(0.8)
   const [coords, setCoords] = useState(null) // { lon, lat } while mouse over map
 
-  // Re-create map only when jobId changes
+  // Re-create map when jobId or bbox changes
   useEffect(() => {
     if (!mapRef.current) return
+    const initialCenter = bbox?.length === 4
+      ? [(bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2]
+      : [-70.7, -30.5]
     const map = new maplibregl.Map({
       container: mapRef.current,
       style: {
@@ -36,16 +39,16 @@ const MapViewer = memo(function MapViewer({ jobId, bbox, compareMode = false, on
         },
         layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
       },
-      center: [-70.7, -30.5],
+      center: initialCenter,
       zoom: 8,
     })
-    // Zoom to AOI if bbox is available
-    if (bbox && bbox.length === 4) {
-      map.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], { padding: 40, animate: false })
-    }
     mapInstance.current = map
 
     map.on('load', async () => {
+      // Fit to AOI bbox once the style is ready
+      if (bbox && bbox.length === 4) {
+        map.fitBounds([[bbox[0], bbox[1]], [bbox[2], bbox[3]]], { padding: 40, animate: false })
+      }
       const available = await fetchLayers(jobId)
       setLayers(available)
 
@@ -115,7 +118,8 @@ const MapViewer = memo(function MapViewer({ jobId, bbox, compareMode = false, on
     })
 
     return () => map.remove()
-  }, [jobId])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jobId, bbox?.join(',')])
 
   // Swap raster tile source when active layer changes (no map reinit)
   useEffect(() => {
