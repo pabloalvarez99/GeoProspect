@@ -24,10 +24,10 @@ export default function Dashboard() {
             onClick={() => setShowWizard(true)}
             className="bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-lg font-semibold transition text-sm"
           >
-            + New Analysis
+            + Nuevo Análisis
           </button>
           <button onClick={logout} className="text-gray-400 hover:text-white text-sm">
-            Sign out
+            Cerrar sesión
           </button>
         </div>
       </header>
@@ -38,8 +38,8 @@ export default function Dashboard() {
         </div>
       ) : jobs.length === 0 ? (
         <div className="text-center py-16 text-gray-500">
-          <p className="text-lg">No analyses yet</p>
-          <p className="text-sm mt-1">Click "+ New Analysis" to get started</p>
+          <p className="text-lg">Sin análisis aún</p>
+          <p className="text-sm mt-1">Haz clic en "+ Nuevo Análisis" para comenzar</p>
         </div>
       ) : (
         <div className="grid gap-4 max-w-2xl mx-auto">

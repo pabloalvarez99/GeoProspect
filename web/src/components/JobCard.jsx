@@ -16,7 +16,17 @@ const STATUS_COLOR = {
   failed:        'bg-red-500',
 }
 
-const STATUS_LABEL = { queued: 'In Queue' }
+const STATUS_LABEL = {
+  queued:        'En Cola',
+  downloading:   'Descargando',
+  preprocessing: 'Preprocesando',
+  spectral:      'Espectral',
+  structural:    'Estructural',
+  prospectivity: 'Prospectividad',
+  ranking:       'Ranking',
+  complete:      'Completo',
+  failed:        'Fallido',
+}
 
 export default function JobCard({ job }) {
   const nav = useNavigate()
@@ -51,11 +61,11 @@ export default function JobCard({ job }) {
                 onClick={() => remove()}
                 disabled={isPending}
                 className="text-xs bg-red-700 hover:bg-red-600 px-2 py-0.5 rounded transition"
-              >Delete</button>
+              >Eliminar</button>
               <button
                 onClick={() => setConfirm(false)}
                 className="text-xs text-gray-400 hover:text-white px-1 transition"
-              >Cancel</button>
+              >Cancelar</button>
             </div>
           )}
         </div>

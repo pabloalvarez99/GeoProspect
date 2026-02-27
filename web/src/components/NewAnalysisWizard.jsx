@@ -14,13 +14,13 @@ function TileHint({ bbox }) {
   const band = BANDS[Math.min(Math.floor((latC + 80) / 8), BANDS.length - 1)] ?? '?'
   return (
     <p className="text-xs text-gray-500 mt-1">
-      UTM zone <span className="text-emerald-400 font-mono">{zone}{band}</span> — find your tile at{' '}
+      Zona UTM <span className="text-emerald-400 font-mono">{zone}{band}</span> — encuentra tu tile en{' '}
       <a
         href="https://dataspace.copernicus.eu/browser/"
         target="_blank" rel="noreferrer"
         className="text-blue-400 hover:underline"
       >Copernicus Browser</a>
-      . Format: <span className="font-mono text-gray-400">19JCH</span> (zone + band + 2 letters)
+      . Formato: <span className="font-mono text-gray-400">19JCH</span> (zona + banda + 2 letras)
     </p>
   )
 }
@@ -91,7 +91,7 @@ function WeightsStep({ form, mineral, onPreset, onWeightChange, onNdviChange, on
           className="w-full accent-emerald-500" />
       </label>
       <label className="block">
-        <span className="text-sm text-gray-400">Top-N Targets</span>
+        <span className="text-sm text-gray-400">Top-N Objetivos</span>
         <input type="number" min="1" max="50" value={form.top_n}
           onChange={e => onTopNChange(+e.target.value)}
           className="w-full bg-gray-800 rounded px-3 py-1 text-sm mt-1" />
@@ -160,12 +160,12 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
       content: (
         <div className="space-y-3">
           <label className="block">
-            <span className="text-sm text-gray-400">Project name</span>
+            <span className="text-sm text-gray-400">Nombre del proyecto</span>
             <input className="w-full bg-gray-800 rounded px-3 py-2 text-sm mt-1"
               value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
           </label>
           <label className="block">
-            <span className="text-sm text-gray-400">Bounding Box [lon_min, lat_min, lon_max, lat_max]</span>
+            <span className="text-sm text-gray-400">Área de interés [lon_min, lat_min, lon_max, lat_max]</span>
             <div className="grid grid-cols-2 gap-2 mt-1">
               {['Lon min', 'Lat min', 'Lon max', 'Lat max'].map((lbl, i) => (
                 <input key={i} type="number" step="0.01"
@@ -183,38 +183,38 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
       ),
     },
     {
-      title: 'Data',
+      title: 'Datos',
       content: (
         <div className="space-y-3">
           <label className="block">
-            <span className="text-sm text-gray-400">Sentinel-2 MGRS Tile</span>
+            <span className="text-sm text-gray-400">Tile MGRS Sentinel-2</span>
             <input className="w-full bg-gray-800 rounded px-3 py-2 text-sm mt-1 font-mono uppercase"
               placeholder="e.g. 19JCH"
               value={form.tile} onChange={e => setForm(f => ({ ...f, tile: e.target.value.toUpperCase() }))} />
             <TileHint bbox={form.bbox} />
           </label>
           <label className="block">
-            <span className="text-sm text-gray-400">Date</span>
+            <span className="text-sm text-gray-400">Fecha</span>
             <input type="date" className="w-full bg-gray-800 rounded px-3 py-2 text-sm mt-1"
               value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} />
           </label>
-          <p className="text-xs text-gray-500">DEM source: SRTM (automatic)</p>
+          <p className="text-xs text-gray-500">MDE: SRTM (automático)</p>
         </div>
       ),
     },
     {
-      title: 'Parameters',
+      title: 'Parámetros',
       content: <WeightsStep form={form} mineral={mineral} onPreset={handlePreset} onWeightChange={handleWeightChange} onNdviChange={v => setForm(f => ({ ...f, ndvi_threshold: v }))} onTopNChange={v => setForm(f => ({ ...f, top_n: v }))} />,
     },
     {
-      title: 'Confirm',
+      title: 'Confirmar',
       content: (
         <div className="space-y-2 text-sm">
-          <p><span className="text-gray-400">Name:</span> {form.name}</p>
+          <p><span className="text-gray-400">Nombre:</span> {form.name}</p>
           <p><span className="text-gray-400">Tile:</span> {form.tile} · {form.date}</p>
           <p><span className="text-gray-400">BBox:</span> [{form.bbox.join(', ')}]</p>
-          <p><span className="text-gray-400">Weights:</span> iron {form.weight_iron} / clay {form.weight_clay} / density {form.weight_density}</p>
-          <p><span className="text-gray-400">NDVI threshold:</span> {form.ndvi_threshold}</p>
+          <p><span className="text-gray-400">Pesos:</span> hierro {form.weight_iron} / arcilla {form.weight_clay} / densidad {form.weight_density}</p>
+          <p><span className="text-gray-400">Umbral NDVI:</span> {form.ndvi_threshold}</p>
           <p><span className="text-gray-400">Top-N:</span> {form.top_n}</p>
           {error && <p className="text-red-400">{error}</p>}
         </div>
@@ -228,7 +228,7 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
       <div className="bg-gray-900 rounded-xl p-8 w-full max-w-lg shadow-2xl">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-lg font-bold">New Analysis — {steps[step].title}</h2>
+          <h2 className="text-lg font-bold">Nuevo Análisis — {steps[step].title}</h2>
           <div className="flex gap-1">
             {steps.map((s, i) => (
               <div key={i} className={`w-2 h-2 rounded-full ${i === step ? 'bg-emerald-400' : i < step ? 'bg-emerald-700' : 'bg-gray-700'}`} />
@@ -239,23 +239,23 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
         <div className="mb-6">{steps[step].content}</div>
 
         <div className="flex justify-between">
-          <button onClick={onClose} className="text-gray-500 text-sm hover:text-gray-300">Cancel</button>
+          <button onClick={onClose} className="text-gray-500 text-sm hover:text-gray-300">Cancelar</button>
           <div className="flex gap-2">
             {step > 0 && (
               <button onClick={() => setStep(s => s - 1)}
                 className="px-4 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 text-sm">
-                Back
+                Atrás
               </button>
             )}
             {step < 3 ? (
               <button onClick={() => setStep(s => s + 1)} disabled={!canNext}
                 className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm disabled:opacity-40">
-                Next
+                Siguiente
               </button>
             ) : (
               <button onClick={handleLaunch} disabled={loading}
                 className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm disabled:opacity-40">
-                {loading ? 'Launching…' : 'Launch Pipeline'}
+                {loading ? 'Lanzando…' : 'Lanzar Análisis'}
               </button>
             )}
           </div>

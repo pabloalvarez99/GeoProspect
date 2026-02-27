@@ -33,13 +33,13 @@ export default function Login() {
         {error && <p className="text-red-400 text-sm">{error}</p>}
         <input
           className="w-full bg-gray-800 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          placeholder="Username" value={username}
+          placeholder="Usuario" value={username}
           onChange={e => setUsername(e.target.value)} required
         />
         <input
           type="password"
           className="w-full bg-gray-800 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          placeholder="Password" value={password}
+          placeholder="Contraseña" value={password}
           onChange={e => setPassword(e.target.value)} required
         />
         <button
@@ -47,7 +47,7 @@ export default function Login() {
           disabled={loading}
           className="w-full bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 rounded py-2 font-semibold transition"
         >
-          {loading ? 'Signing in…' : 'Sign in'}
+          {loading ? 'Ingresando…' : 'Iniciar sesión'}
         </button>
       </form>
     </div>

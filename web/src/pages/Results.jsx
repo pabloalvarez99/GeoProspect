@@ -23,7 +23,7 @@ function FailedView({ error, onNew, onRetry }) {
     <div className="m-auto max-w-lg p-8 text-center">
       <div className="text-4xl mb-4">{isCancelled ? '🛑' : '⚠️'}</div>
       <p className="font-semibold text-lg text-red-400">
-        {isCancelled ? 'Job cancelled' : 'Pipeline failed'}
+        {isCancelled ? 'Análisis cancelado' : 'Pipeline falló'}
       </p>
       {!isCancelled && (
         <p className="text-sm text-gray-400 mt-2 font-mono bg-gray-800 rounded px-3 py-2">
@@ -35,7 +35,7 @@ function FailedView({ error, onNew, onRetry }) {
           onClick={() => setShowDetails(v => !v)}
           className="text-xs text-gray-500 hover:text-gray-300 mt-2 transition"
         >
-          {showDetails ? '▲ Hide details' : '▼ Show traceback'}
+          {showDetails ? '▲ Ocultar detalles' : '▼ Ver detalles'}
         </button>
       )}
       {showDetails && (
@@ -49,13 +49,13 @@ function FailedView({ error, onNew, onRetry }) {
           disabled={retrying}
           className="text-sm bg-blue-700 hover:bg-blue-600 disabled:opacity-50 px-4 py-2 rounded-lg transition"
         >
-          {retrying ? 'Retrying…' : '↺ Retry'}
+          {retrying ? 'Reintentando…' : '↺ Reintentar'}
         </button>
         <button
           onClick={onNew}
           className="text-sm bg-emerald-700 hover:bg-emerald-600 px-4 py-2 rounded-lg transition"
         >
-          ← New Analysis
+          ← Nuevo Análisis
         </button>
       </div>
     </div>
@@ -89,10 +89,10 @@ export default function Results() {
   if (isError || !job) return (
     <div className="flex items-center justify-center h-screen text-red-400">
       <div className="text-center">
-        <p className="font-semibold">Job not found</p>
-        <p className="text-sm text-gray-500 mt-1">This job may have been removed. Create a new one.</p>
+        <p className="font-semibold">Análisis no encontrado</p>
+        <p className="text-sm text-gray-500 mt-1">Este análisis puede haber sido eliminado.</p>
         <button onClick={() => nav('/dashboard')} className="mt-4 text-sm text-emerald-400 hover:text-emerald-300">
-          ← Back to Dashboard
+          ← Volver al Panel
         </button>
       </div>
     </div>
@@ -104,7 +104,7 @@ export default function Results() {
     <div className="min-h-screen flex flex-col">
       <header className="flex items-center justify-between p-4 bg-gray-900 border-b border-gray-800">
         <div className="flex items-center gap-3">
-          <button onClick={() => nav('/dashboard')} className="text-gray-400 hover:text-white">← Dashboard</button>
+          <button onClick={() => nav('/dashboard')} className="text-gray-400 hover:text-white">← Panel</button>
           <h1 className="font-bold">{job.name}</h1>
           <span className={`text-xs px-2 py-0.5 rounded-full text-white ${
             job.status === 'complete' ? 'bg-emerald-600' :
@@ -127,13 +127,13 @@ export default function Results() {
                 </span>
               )}
               {quality.target_count != null && (
-                <span className="text-gray-500">{quality.target_count} targets</span>
+                <span className="text-gray-500">{quality.target_count} objetivos</span>
               )}
             </div>
           )}
           {job.status === 'complete' && (
             <button onClick={() => nav(`/compare/${id}/`)} className="text-sm text-emerald-400 hover:text-emerald-300">
-              Compare →
+              Comparar →
             </button>
           )}
         </div>

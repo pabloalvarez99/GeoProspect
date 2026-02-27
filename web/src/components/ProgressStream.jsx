@@ -66,15 +66,23 @@ export default function ProgressStream({ jobId, jobStatus, onComplete }) {
 
   return (
     <div className="space-y-2 p-4 bg-gray-900 rounded-xl">
-      <h3 className="font-semibold text-sm text-gray-300 mb-3">Pipeline Progress</h3>
+      <h3 className="font-semibold text-sm text-gray-300 mb-3">Progreso del Pipeline</h3>
       {queued && (
         <div className="text-xs text-yellow-400 bg-yellow-900/30 rounded px-2 py-1.5 mb-2">
-          In queue — waiting for current job to finish
+          En cola — esperando trabajo en curso
         </div>
       )}
       {STAGES.map(stage => {
         const s = events[stage]
         const msg = messages[stage]
+        const STAGE_LABELS = {
+          downloading:   'Descargando',
+          preprocessing: 'Preprocesando',
+          spectral:      'Índices espectrales',
+          structural:    'Análisis estructural',
+          prospectivity: 'Prospectividad',
+          ranking:       'Ranking',
+        }
         return (
           <div key={stage} className="flex items-center gap-3">
             <div className={`w-3 h-3 rounded-full flex-shrink-0 ${
@@ -83,7 +91,7 @@ export default function ProgressStream({ jobId, jobStatus, onComplete }) {
               'bg-gray-700'
             }`} />
             <div>
-              <span className="text-sm capitalize text-gray-300">{stage}</span>
+              <span className="text-sm text-gray-300">{STAGE_LABELS[stage] || stage}</span>
               {msg && s === 'running' && (
                 <p className="text-xs text-gray-500 leading-tight">{msg}</p>
               )}

@@ -25,11 +25,11 @@ export default function Compare() {
     <div className="min-h-screen flex flex-col">
       <header className="flex items-center justify-between p-3 bg-gray-900 border-b border-gray-800 gap-3 flex-wrap">
         <button onClick={() => nav(-1)} className="text-gray-400 hover:text-white text-sm">←</button>
-        <h1 className="font-bold text-sm">Compare</h1>
+        <h1 className="font-bold text-sm">Comparar</h1>
 
         <div className="flex gap-3 items-center flex-1 justify-center flex-wrap">
           <div className="flex items-center gap-2">
-            <span className="text-xs text-gray-400">A layer:</span>
+            <span className="text-xs text-gray-400">Capa A:</span>
             <select value={layer1} onChange={e => setLayer1(e.target.value)}
               className="bg-gray-800 text-xs rounded px-2 py-1">
               {LAYERS.map(l => <option key={l} value={l}>{l}</option>)}
@@ -37,10 +37,10 @@ export default function Compare() {
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs text-gray-400">Compare with:</span>
+            <span className="text-xs text-gray-400">Comparar con:</span>
             <select value={selectedId2} onChange={e => setSelectedId2(e.target.value)}
               className="bg-gray-800 text-xs rounded px-2 py-1">
-              <option value="">— select job —</option>
+              <option value="">— seleccionar análisis —</option>
               {otherJobs.map(j => (
                 <option key={j.id} value={j.id}>{j.name}</option>
               ))}
@@ -48,7 +48,7 @@ export default function Compare() {
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-xs text-gray-400">B layer:</span>
+            <span className="text-xs text-gray-400">Capa B:</span>
             <select value={layer2} onChange={e => setLayer2(e.target.value)}
               className="bg-gray-800 text-xs rounded px-2 py-1">
               {LAYERS.map(l => <option key={l} value={l}>{l}</option>)}
@@ -64,8 +64,8 @@ export default function Compare() {
         : (
           <div className="flex-1 flex items-center justify-center text-gray-400 text-sm">
             {otherJobs.length === 0
-              ? 'No other completed analyses to compare with.'
-              : 'Select a second job above to compare.'}
+              ? 'Sin otros análisis completados para comparar.'
+              : 'Selecciona un segundo análisis para comparar.'}
           </div>
         )
       }

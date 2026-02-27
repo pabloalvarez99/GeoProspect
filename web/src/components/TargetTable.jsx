@@ -3,6 +3,26 @@ import { useQuery } from '@tanstack/react-query'
 import { fetchTargets } from '../api/jobs'
 import { API_BASE, authHeaders } from '../api/client'
 
+const SORT_OPTIONS = [
+  { value: 'score_mean',         label: 'Prospectividad' },
+  { value: 'iron_oxide',         label: 'Óxido de Hierro' },
+  { value: 'clay_mineral',       label: 'Arcilla' },
+  { value: 'ndvi',               label: 'Vegetación (NDVI)' },
+  { value: 'structural_density', label: 'Densidad Estructural' },
+]
+
+function dominantIndex(p) {
+  const opts = [
+    { key: 'iron_oxide',         label: 'Fe', color: 'bg-orange-800 text-orange-300' },
+    { key: 'clay_mineral',       label: 'Ar', color: 'bg-yellow-800 text-yellow-300' },
+    { key: 'ndvi',               label: 'ND', color: 'bg-green-800 text-green-300' },
+    { key: 'structural_density', label: 'Es', color: 'bg-blue-800 text-blue-300' },
+  ]
+  const available = opts.filter(o => p[o.key] != null)
+  if (!available.length) return null
+  return available.reduce((a, b) => (p[a.key] > p[b.key] ? a : b))
+}
+
 function DownloadBtn({ jobId, fmt, filename, label, blue = false }) {
   const [state, setState] = React.useState('idle') // idle | loading | error
 
@@ -37,22 +57,39 @@ function DownloadBtn({ jobId, fmt, filename, label, blue = false }) {
 }
 
 export default function TargetTable({ jobId, onTargetClick }) {
+  const [sortBy, setSortBy] = React.useState('score_mean')
+
   const { data } = useQuery({
     queryKey: ['targets', jobId],
     queryFn: () => fetchTargets(jobId),
   })
 
   const features = data?.features || []
+  const sorted = [...features].sort((a, b) => {
+    const va = a.properties[sortBy] ?? a.properties.score_mean ?? 0
+    const vb = b.properties[sortBy] ?? b.properties.score_mean ?? 0
+    return vb - va
+  })
 
   return (
     <div className="w-72 bg-gray-900 border-l border-gray-800 flex flex-col">
       <div className="p-4 border-b border-gray-800">
-        <h3 className="font-semibold text-sm">Exploration Targets</h3>
-        <p className="text-xs text-gray-400 mt-1">{features.length} zones identified</p>
+        <h3 className="font-semibold text-sm">Objetivos de Exploración</h3>
+        <p className="text-xs text-gray-400 mt-1">{features.length} zonas identificadas</p>
+        <select
+          value={sortBy}
+          onChange={e => setSortBy(e.target.value)}
+          className="mt-2 w-full bg-gray-800 text-xs rounded px-2 py-1"
+        >
+          {SORT_OPTIONS.map(o => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
+        </select>
       </div>
       <div className="overflow-y-auto flex-1">
-        {features.map((f, i) => {
+        {sorted.map((f, i) => {
           const p = f.properties
+          const badge = dominantIndex(p)
           return (
             <div
               key={i}
@@ -60,10 +97,17 @@ export default function TargetTable({ jobId, onTargetClick }) {
               onClick={() => onTargetClick?.(p.lon, p.lat)}
             >
               <div className="flex justify-between items-center">
-                <span className="text-sm font-medium">Target #{p.rank}</span>
-                <span className="text-xs bg-emerald-800 text-emerald-300 px-1.5 py-0.5 rounded">
-                  {p.score_mean?.toFixed(3)}
-                </span>
+                <span className="text-sm font-medium">Objetivo #{p.rank}</span>
+                <div className="flex gap-1 items-center">
+                  {badge && (
+                    <span className={`text-xs px-1.5 py-0.5 rounded ${badge.color}`} title={badge.label}>
+                      {badge.label}
+                    </span>
+                  )}
+                  <span className="text-xs bg-emerald-800 text-emerald-300 px-1.5 py-0.5 rounded">
+                    {p.score_mean?.toFixed(3)}
+                  </span>
+                </div>
               </div>
               <p className="text-xs text-gray-400 mt-1">{p.area_ha?.toFixed(1)} ha</p>
               <p className="text-xs text-gray-500">
@@ -77,8 +121,8 @@ export default function TargetTable({ jobId, onTargetClick }) {
       </div>
       <div className="p-3 border-t border-gray-800 space-y-2">
         <DownloadBtn jobId={jobId} fmt="excel" filename="excel.zip" label="⬇ Excel" />
-        <DownloadBtn jobId={jobId} fmt="qgis" filename="qgis.zip" label="⬇ QGIS Project" />
-        <DownloadBtn jobId={jobId} fmt="report.pdf" filename="report.pdf" label="⬇ PDF Report" mime="application/pdf" blue />
+        <DownloadBtn jobId={jobId} fmt="qgis" filename="qgis.zip" label="⬇ Proyecto QGIS" />
+        <DownloadBtn jobId={jobId} fmt="report.pdf" filename="report.pdf" label="⬇ Reporte PDF" mime="application/pdf" blue />
       </div>
     </div>
   )
