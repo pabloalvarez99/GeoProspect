@@ -27,28 +27,48 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center">
-      <form onSubmit={handleSubmit} className="bg-gray-900 p-8 rounded-xl w-80 space-y-4 shadow-xl">
-        <h1 className="text-2xl font-bold text-emerald-400">GeoProspect</h1>
-        {error && <p className="text-red-400 text-sm">{error}</p>}
-        <input
-          className="w-full bg-gray-800 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          placeholder="Usuario" value={username}
-          onChange={e => setUsername(e.target.value)} required
-        />
-        <input
-          type="password"
-          className="w-full bg-gray-800 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          placeholder="Contraseña" value={password}
-          onChange={e => setPassword(e.target.value)} required
-        />
+    <div className="min-h-screen flex items-center justify-center bg-gray-950">
+      {/* Background subtle grid pattern */}
+      <div className="absolute inset-0 opacity-5 pointer-events-none"
+        style={{ backgroundImage: 'radial-gradient(circle, #34d399 1px, transparent 1px)', backgroundSize: '32px 32px' }} />
+
+      <form onSubmit={handleSubmit} className="relative bg-gray-900 border border-gray-800 p-8 rounded-2xl w-88 space-y-5 shadow-2xl" style={{ width: '22rem' }}>
+        {/* Logo */}
+        <div className="text-center mb-2">
+          <div className="text-4xl mb-3">⛏</div>
+          <h1 className="text-2xl font-bold text-emerald-400">GeoProspect</h1>
+          <p className="text-xs text-gray-600 mt-1">Plataforma de Prospección Minera · Región de Coquimbo</p>
+        </div>
+
+        {error && (
+          <div className="bg-red-900/40 border border-red-800 rounded-lg px-3 py-2">
+            <p className="text-red-400 text-sm">{error}</p>
+          </div>
+        )}
+
+        <div className="space-y-3">
+          <input
+            className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 placeholder:text-gray-600"
+            placeholder="Usuario" value={username} autoComplete="username"
+            onChange={e => setUsername(e.target.value)} required
+          />
+          <input
+            type="password"
+            className="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 placeholder:text-gray-600"
+            placeholder="Contraseña" value={password} autoComplete="current-password"
+            onChange={e => setPassword(e.target.value)} required
+          />
+        </div>
+
         <button
           type="submit"
           disabled={loading}
-          className="w-full bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 rounded py-2 font-semibold transition"
+          className="w-full bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 rounded-xl py-2.5 font-semibold transition text-sm"
         >
           {loading ? 'Ingresando…' : 'Iniciar sesión'}
         </button>
+
+        <p className="text-center text-xs text-gray-700">Compañía Minera San Gerónimo</p>
       </form>
     </div>
   )
