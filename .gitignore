@@ -15,3 +15,15 @@ build/
 geoprospect.db
 test_*.db
 data/jobs/
+
+# Electron / Node
+node_modules/
+dist-electron/
+*.log
+
+# Local dev files
+sg.md
+bitacora.md
+monitor_*.py
+"console history/"
+001.log
