@@ -25,6 +25,14 @@ function TileHint({ bbox }) {
   )
 }
 
+const MINERAL_PRESETS = [
+  { id: '',        label: 'Personalizado',    iron: null,  clay: null,  density: null },
+  { id: 'copper',  label: 'Cobre porfídico',  iron: 0.45,  clay: 0.40,  density: 0.15 },
+  { id: 'iron',    label: 'Hierro',           iron: 0.70,  clay: 0.15,  density: 0.15 },
+  { id: 'gold',    label: 'Oro epitermal',    iron: 0.35,  clay: 0.30,  density: 0.35 },
+  { id: 'lithium', label: 'Litio / Salares',  iron: 0.15,  clay: 0.70,  density: 0.15 },
+]
+
 const FALLBACK = {
   name: '',
   tile: '19JCH',
@@ -39,41 +47,53 @@ const FALLBACK = {
   min_area_ha: 1.0,
 }
 
-function WeightsStep({ form, setForm }) {
+function WeightsStep({ form, mineral, onPreset, onWeightChange, onNdviChange, onTopNChange }) {
   const total = +(form.weight_iron + form.weight_clay + form.weight_density).toFixed(4)
-  const ok = Math.abs(total - 1.0) < 1e-3
-
-  function update(key, val) {
-    setForm(f => ({ ...f, [key]: +val }))
-  }
-
   return (
     <div className="space-y-4">
+      <div>
+        <label className="block text-sm text-gray-400 mb-1">Mineral objetivo</label>
+        <select
+          value={mineral}
+          onChange={e => onPreset(e.target.value)}
+          className="w-full bg-gray-800 rounded px-3 py-2 text-sm"
+        >
+          {MINERAL_PRESETS.map(p => (
+            <option key={p.id} value={p.id}>{p.label}</option>
+          ))}
+        </select>
+      </div>
       {[
-        ['Iron Oxide', 'weight_iron'],
-        ['Clay Mineral', 'weight_clay'],
-        ['Structural Density', 'weight_density'],
-      ].map(([label, key]) => (
+        ['Óxido de Hierro', 'weight_iron'],
+        ['Mineral de Arcilla', 'weight_clay'],
+        ['Densidad Estructural', 'weight_density'],
+      ].map(([lbl, key]) => (
         <label key={key} className="block">
-          <span className="text-sm text-gray-400">{label}: {form[key].toFixed(2)}</span>
+          <div className="flex justify-between text-sm">
+            <span className="text-gray-400">{lbl}</span>
+            <span>{form[key].toFixed(2)}</span>
+          </div>
           <input type="range" min="0" max="1" step="0.05" value={form[key]}
-            onChange={e => update(key, e.target.value)}
-            className="w-full mt-1 accent-emerald-500" />
+            onChange={e => onWeightChange(key, e.target.value)}
+            className="w-full accent-emerald-500" />
         </label>
       ))}
-      <p className={`text-sm font-semibold ${ok ? 'text-emerald-400' : 'text-red-400'}`}>
-        Sum: {total} {ok ? '✓' : '(must be 1.00)'}
-      </p>
+      <div className={`text-xs ${Math.abs(total - 1) < 0.01 ? 'text-gray-500' : 'text-red-400'}`}>
+        Suma de pesos: {total.toFixed(2)}{Math.abs(total - 1) >= 0.01 ? ' (debe ser 1.00)' : ''}
+      </div>
       <label className="block">
-        <span className="text-sm text-gray-400">NDVI Threshold: {form.ndvi_threshold}</span>
+        <div className="flex justify-between text-sm">
+          <span className="text-gray-400">Umbral NDVI (vegetación)</span>
+          <span>{form.ndvi_threshold.toFixed(2)}</span>
+        </div>
         <input type="range" min="0" max="1" step="0.05" value={form.ndvi_threshold}
-          onChange={e => setForm(f => ({ ...f, ndvi_threshold: +e.target.value }))}
-          className="w-full mt-1 accent-emerald-500" />
+          onChange={e => onNdviChange(+e.target.value)}
+          className="w-full accent-emerald-500" />
       </label>
       <label className="block">
         <span className="text-sm text-gray-400">Top-N Targets</span>
         <input type="number" min="1" max="50" value={form.top_n}
-          onChange={e => setForm(f => ({ ...f, top_n: +e.target.value }))}
+          onChange={e => onTopNChange(+e.target.value)}
           className="w-full bg-gray-800 rounded px-3 py-1 text-sm mt-1" />
       </label>
     </div>
@@ -85,6 +105,20 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
   const [form, setForm] = useState(FALLBACK)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [mineral, setMineral] = useState('')
+
+  function handlePreset(id) {
+    setMineral(id)
+    const p = MINERAL_PRESETS.find(m => m.id === id)
+    if (p && p.iron !== null) {
+      setForm(f => ({ ...f, weight_iron: p.iron, weight_clay: p.clay, weight_density: p.density }))
+    }
+  }
+
+  function handleWeightChange(key, val) {
+    setMineral('')  // reset to Personalizado when user touches sliders manually
+    setForm(f => ({ ...f, [key]: +val }))
+  }
 
   const { data: cfg } = useQuery({ queryKey: ['config'], queryFn: fetchConfig })
 
@@ -170,7 +204,7 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
     },
     {
       title: 'Parameters',
-      content: <WeightsStep form={form} setForm={setForm} />,
+      content: <WeightsStep form={form} mineral={mineral} onPreset={handlePreset} onWeightChange={handleWeightChange} onNdviChange={v => setForm(f => ({ ...f, ndvi_threshold: v }))} onTopNChange={v => setForm(f => ({ ...f, top_n: v }))} />,
     },
     {
       title: 'Confirm',
