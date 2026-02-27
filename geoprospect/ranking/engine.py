@@ -145,6 +145,7 @@ class RankingStage(BaseProcessor):
             crs=crs,
             top_n=self.config.ranking.top_n,
             min_area_ha=self.config.ranking.min_area_ha,
+            threshold=self.config.prospectivity.score_threshold,
         )
 
         # Sample per-index values at each target centroid

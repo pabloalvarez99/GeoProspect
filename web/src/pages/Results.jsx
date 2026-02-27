@@ -62,6 +62,12 @@ function FailedView({ error, onNew, onRetry }) {
   )
 }
 
+const STATUS_LABEL = {
+  queued: 'En Cola', downloading: 'Descargando', preprocessing: 'Preprocesando',
+  spectral: 'Espectral', structural: 'Estructural', prospectivity: 'Prospectividad',
+  ranking: 'Ranking', complete: 'Completo', failed: 'Fallido',
+}
+
 export default function Results() {
   const { id } = useParams()
   const nav = useNavigate()
@@ -111,7 +117,7 @@ export default function Results() {
             job.status === 'failed' ? 'bg-red-600' :
             'bg-yellow-600'
           }`}>
-            {job.status}
+            {STATUS_LABEL[job.status] ?? job.status}
           </span>
         </div>
         <div className="flex items-center gap-3">
