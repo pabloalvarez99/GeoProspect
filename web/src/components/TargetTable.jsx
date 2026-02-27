@@ -11,6 +11,17 @@ const SORT_OPTIONS = [
   { value: 'structural_density', label: 'Densidad Estructural' },
 ]
 
+/** Convert decimal degrees to DMS string, e.g. 29°52'12"S */
+function toDMS(deg, isLat) {
+  const abs = Math.abs(deg)
+  const d = Math.floor(abs)
+  const mAll = (abs - d) * 60
+  const m = Math.floor(mAll)
+  const s = Math.round((mAll - m) * 60)
+  const dir = isLat ? (deg >= 0 ? 'N' : 'S') : (deg >= 0 ? 'E' : 'W')
+  return `${d}°${String(m).padStart(2, '0')}'${String(s).padStart(2, '0')}"${dir}`
+}
+
 function dominantIndex(p) {
   const opts = [
     { key: 'iron_oxide',         label: 'Fe', color: 'bg-orange-800 text-orange-300' },
@@ -105,6 +116,18 @@ function InterpretCard({ jobId, clusterId, onClose }) {
 export default function TargetTable({ jobId, onTargetClick }) {
   const [sortBy, setSortBy] = React.useState('score_mean')
   const [openInterpret, setOpenInterpret] = React.useState(null) // cluster_id | null
+  const [copiedId, setCopiedId] = React.useState(null)
+
+  const copyCoords = (e, p, id) => {
+    e.stopPropagation()
+    const text = p.lat != null
+      ? `${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}`
+      : `${p.x_centroid?.toFixed(0)}, ${p.y_centroid?.toFixed(0)}`
+    navigator.clipboard.writeText(text).then(() => {
+      setCopiedId(id)
+      setTimeout(() => setCopiedId(null), 1500)
+    })
+  }
 
   const { data } = useQuery({
     queryKey: ['targets', jobId],
@@ -157,11 +180,23 @@ export default function TargetTable({ jobId, onTargetClick }) {
                 </div>
               </div>
               <p className="text-xs text-gray-400 mt-1">{p.area_ha?.toFixed(1)} ha</p>
-              <p className="text-xs text-gray-500">
-                {p.lat != null
-                  ? `${p.lat.toFixed(4)}°, ${p.lon.toFixed(4)}°`
-                  : `X: ${p.x_centroid?.toFixed(0)} Y: ${p.y_centroid?.toFixed(0)}`}
-              </p>
+              <div className="flex items-center gap-1 mt-0.5">
+                <p
+                  className="text-xs text-gray-500 font-mono flex-1"
+                  title={p.lat != null ? `${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}` : undefined}
+                >
+                  {p.lat != null
+                    ? `${toDMS(p.lat, true)} ${toDMS(p.lon, false)}`
+                    : `X: ${p.x_centroid?.toFixed(0)} Y: ${p.y_centroid?.toFixed(0)}`}
+                </p>
+                <button
+                  onClick={(e) => copyCoords(e, p, p.cluster_id ?? p.rank)}
+                  title="Copiar coordenadas decimales"
+                  className="text-gray-600 hover:text-gray-300 transition text-[10px] leading-none px-1"
+                >
+                  {copiedId === (p.cluster_id ?? p.rank) ? '✓' : '⎘'}
+                </button>
+              </div>
               {[
                 { key: 'iron_oxide',         abbr: 'Fe', cls: 'bg-orange-500' },
                 { key: 'clay_mineral',       abbr: 'Ar', cls: 'bg-yellow-500' },

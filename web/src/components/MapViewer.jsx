@@ -90,7 +90,7 @@ const MapViewer = memo(function MapViewer({ jobId, bbox, compareMode = false, on
       map.on('mousemove', (e) => {
         setCoords({ lon: e.lngLat.lng.toFixed(5), lat: e.lngLat.lat.toFixed(5) })
       })
-      map.on('mouseleave', () => setCoords(null))
+      map.on('mouseout', () => setCoords(null))
 
       // Load targets GeoJSON (use API_BASE for Electron compatibility)
       const res = await fetch(`${API_BASE}/jobs/${jobId}/targets`, {
