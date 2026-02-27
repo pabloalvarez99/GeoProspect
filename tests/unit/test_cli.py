@@ -248,3 +248,21 @@ def test_report_command_builds_pdf(tmp_path):
 
     assert result.exit_code == 0
     mock_build.assert_called_once()
+
+
+# ---------------------------------------------------------------------------
+# __main__ guard (line 196)
+# ---------------------------------------------------------------------------
+
+def test_cli_main_guard():
+    """cli/main.py __main__ guard calls app() (line 196)."""
+    import runpy
+    import sys
+    import geoprospect.cli.main as cli_mod
+
+    # Provide --help so Typer exits cleanly with SystemExit(0)
+    with patch("sys.argv", ["geo-prospect", "--help"]):
+        with pytest.raises(SystemExit) as exc_info:
+            runpy.run_path(cli_mod.__file__, run_name="__main__")
+
+    assert exc_info.value.code == 0

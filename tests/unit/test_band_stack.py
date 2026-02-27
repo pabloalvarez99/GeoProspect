@@ -273,3 +273,33 @@ def test_stack_bands_resamples_coarser_bands_with_bbox(tmp_path):
         assert src.count == 5
         # B11 data (band 4) should be resampled to match band 1 shape
         assert src.read(1).shape == src.read(4).shape
+
+
+# ---------------------------------------------------------------------------
+# MAX_PX downsampling when AOI has > 2500 pixels per side (lines 85-87)
+# ---------------------------------------------------------------------------
+
+def test_stack_bands_bbox_triggers_max_px_downsampling(tmp_path):
+    """bbox AOI > 2500 px per side triggers downsampling to MAX_PX (lines 85-87)."""
+    # Use a 2501-row raster so the bbox window exceeds MAX_PX=2500
+    HEIGHT, WIDTH = 2501, 10
+    bands = {}
+    for name in ["B02", "B04", "B08", "B11", "B12"]:
+        p = tmp_path / f"{name}_big.tif"
+        transform = from_bounds(0, 0, WIDTH, HEIGHT, WIDTH, HEIGHT)
+        data = np.ones((HEIGHT, WIDTH), dtype=np.uint16)
+        with rasterio.open(str(p), "w", driver="GTiff", height=HEIGHT, width=WIDTH,
+                           count=1, dtype="uint16", crs="EPSG:4326",
+                           transform=transform) as dst:
+            dst.write(data, 1)
+        bands[name] = p
+
+    out = tmp_path / "stack_maxpx.tif"
+    # bbox covers the full raster extent — window = 2501 rows, triggers scaling
+    bbox = (0.0, 0.0, float(WIDTH), float(HEIGHT))
+    stack_bands(band_paths=bands, output_path=out, bbox=bbox)
+
+    with rasterio.open(out) as src:
+        assert src.count == 5
+        # After downsampling, height should be capped at MAX_PX=2500
+        assert src.height <= 2500
