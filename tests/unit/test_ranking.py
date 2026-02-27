@@ -214,3 +214,25 @@ def test_ranking_stage_process_with_indices(tmp_path):
     assert (out_dir / "targets.gpkg").exists()
     assert (out_dir / "ranking.csv").exists()
     assert result.metadata["target_count"] >= 1
+
+
+# ---------------------------------------------------------------------------
+# rank_targets: cluster with no shapes is skipped (line 56)
+# ---------------------------------------------------------------------------
+
+def test_rank_targets_skips_cluster_with_no_shapes():
+    """If features.shapes returns empty for a cluster, it is skipped (line 56)."""
+    from unittest.mock import patch
+    import geoprospect.ranking.engine as _eng_mod
+
+    score = np.full((10, 10), 0.8, dtype=np.float32)
+    transform = from_bounds(0, 0, 1000, 1000, 10, 10)
+
+    with patch.object(_eng_mod, "features") as mock_features:
+        mock_features.shapes.return_value = iter([])  # no shapes for any cluster
+        result = _eng_mod.rank_targets(
+            score=score, transform=transform, crs="EPSG:32719",
+            top_n=10, min_area_ha=0.0, threshold=0.5,
+        )
+
+    assert len(result) == 0  # all clusters skipped → empty GeoDataFrame

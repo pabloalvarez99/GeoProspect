@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 import rasterio
 from rasterio.transform import from_bounds
 from fastapi.testclient import TestClient
@@ -383,3 +384,59 @@ def test_tile_success_returns_png(tmp_path):
 
     assert r.status_code == 200
     assert r.headers["content-type"] == "image/png"
+
+
+# ---------------------------------------------------------------------------
+# _get_raster_range: empty raster returns (0.0, 1.0) (line 81)
+# ---------------------------------------------------------------------------
+
+def test_stats_empty_raster(tmp_path):
+    """Stats endpoint returns (0.0, 1.0) when raster has no valid pixels (line 81)."""
+    job_id, job_dir = _make_job(tmp_path, "jse")
+    out = job_dir / "outputs"
+    out.mkdir(parents=True, exist_ok=True)
+
+    tif = out / "prospectivity.tif"
+    transform = rasterio.transform.from_bounds(-71, -31, -70, -30, 256, 256)
+    data = np.full((256, 256), -9999.0, dtype=np.float32)
+    with rasterio.open(str(tif), "w", driver="GTiff", height=256, width=256,
+                       count=1, dtype=np.float32, crs="EPSG:4326",
+                       transform=transform, nodata=-9999.0) as dst:
+        dst.write(data, 1)
+
+    client, hdr = _get_client_and_token()
+    r = client.get(f"/api/jobs/{job_id}/stats", headers=hdr)
+    assert r.status_code == 200
+    data_out = r.json()
+    assert data_out["prospectivity"]["vmin"] == pytest.approx(0.0)
+    assert data_out["prospectivity"]["vmax"] == pytest.approx(1.0)
+
+
+# ---------------------------------------------------------------------------
+# get_tile: job not found → 404 (line 199)
+# ---------------------------------------------------------------------------
+
+def test_tile_job_not_found_returns_404(tmp_path):
+    """Tile endpoint returns 404 for unknown job_id (line 199)."""
+    client, hdr = _get_client_and_token()
+    r = client.get("/api/tiles/no-such-job/prospectivity/5/1/1.png", headers=hdr)
+    assert r.status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# get_tile: rio-tiler not installed → 503 (lines 205-206)
+# ---------------------------------------------------------------------------
+
+def test_tile_rio_tiler_not_installed_returns_503(tmp_path):
+    """Tile endpoint returns 503 when rio-tiler is not installed (lines 205-206)."""
+    from unittest.mock import patch
+
+    job_id, job_dir = _make_job(tmp_path, "jtt_ni")
+    make_tif(job_dir / "outputs" / "prospectivity.tif")
+
+    client, hdr = _get_client_and_token()
+    # Setting a sys.modules entry to None causes ImportError on 'from X import Y'
+    with patch.dict("sys.modules", {"rio_tiler": None, "rio_tiler.io": None, "rio_tiler.errors": None}):
+        r = client.get(f"/api/tiles/{job_id}/prospectivity/5/1/1.png", headers=hdr)
+
+    assert r.status_code == 503

@@ -26,3 +26,12 @@ def test_job_defaults():
     )
     assert job.status == "pending"
     assert job.error is None
+
+
+def test_config_dict_with_invalid_json_returns_empty(tmp_path):
+    """Job._config_dict returns {} when config is invalid JSON (lines 57-59)."""
+    job = Job(name="bad", config="NOT_JSON", data_dir="/tmp/x")
+    # Accessing any property that calls _config_dict must not raise
+    assert job.bbox is None
+    assert job.tile is None
+    assert job.date is None

@@ -44,3 +44,56 @@ def test_all_indices_return_float32():
     assert compute_ndvi(a, a).dtype == np.float32
     assert compute_iron_oxide(a, a).dtype == np.float32
     assert compute_clay_mineral(a, a).dtype == np.float32
+
+
+# ---------------------------------------------------------------------------
+# SpectralIndexStage — expected_outputs and cloud logging exception
+# ---------------------------------------------------------------------------
+
+def test_spectral_index_stage_expected_outputs(tmp_path):
+    """SpectralIndexStage.expected_outputs lists the 3 index TIFs (line 29)."""
+    from geoprospect.spectral_indices.index_stage import SpectralIndexStage
+    stage = SpectralIndexStage(
+        output_dir=tmp_path / "out",
+        band_stack_path=tmp_path / "stack.tif",
+    )
+    outputs = stage.expected_outputs()
+    names = {p.name for p in outputs}
+    assert "ndvi.tif" in names
+    assert "iron_oxide.tif" in names
+    assert "clay_mineral.tif" in names
+
+
+def test_index_stage_cloud_logging_exception_caught(tmp_path):
+    """Exception during cloud coverage logging is swallowed (lines 97-98)."""
+    import rasterio as _rio
+    from rasterio.transform import from_bounds
+    from unittest.mock import patch
+    from geoprospect.spectral_indices.index_stage import SpectralIndexStage
+
+    # Create a valid 5-band stack
+    stack = tmp_path / "stack_exc.tif"
+    transform = from_bounds(0, 0, 1, 1, 10, 10)
+    with _rio.open(str(stack), "w", driver="GTiff", height=10, width=10, count=5,
+                   dtype="uint16", crs="EPSG:4326", transform=transform) as dst:
+        for i in range(1, 6):
+            dst.write(np.full((10, 10), 1000, dtype=np.uint16), i)
+
+    stage = SpectralIndexStage(output_dir=tmp_path / "out_exc", band_stack_path=stack)
+
+    # Count read-only opens of the stack; raise on the 3rd (cloud coverage logging)
+    original_open = _rio.open
+    n = [0]
+
+    def patched_open(path, *args, **kwargs):
+        mode = args[0] if args else kwargs.get("mode", "r")
+        if str(path) == str(stack) and mode == "r":
+            n[0] += 1
+            if n[0] == 3:
+                raise RuntimeError("simulated cloud read failure")
+        return original_open(path, *args, **kwargs)
+
+    with patch("rasterio.open", side_effect=patched_open):
+        result = stage.process()
+
+    assert result.stage_name == "spectral_indices"
