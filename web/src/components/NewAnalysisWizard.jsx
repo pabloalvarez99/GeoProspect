@@ -1,5 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import maplibregl from 'maplibre-gl'
+import 'maplibre-gl/dist/maplibre-gl.css'
 import { createJob } from '../api/jobs'
 import { fetchConfig } from '../api/client'
 
@@ -45,6 +47,70 @@ const FALLBACK = {
   score_threshold: 0.65,
   top_n: 10,
   min_area_ha: 1.0,
+}
+
+/** Small read-only map showing the current AOI bbox as a green rectangle. */
+function AoiBboxMap({ bbox }) {
+  const containerRef = useRef(null)
+  const mapRef = useRef(null)
+
+  // Create the map once
+  useEffect(() => {
+    if (!containerRef.current) return
+    const map = new maplibregl.Map({
+      container: containerRef.current,
+      style: {
+        version: 8,
+        sources: {
+          osm: {
+            type: 'raster',
+            tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+            tileSize: 256,
+            attribution: '© OpenStreetMap contributors',
+          },
+        },
+        layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
+      },
+      center: [-70.7, -30.5],
+      zoom: 5,
+      interactive: false,
+      attributionControl: false,
+    })
+    map.on('load', () => {
+      map.addSource('bbox-rect', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+      map.addLayer({ id: 'bbox-fill', type: 'fill', source: 'bbox-rect',
+        paint: { 'fill-color': '#10b981', 'fill-opacity': 0.15 } })
+      map.addLayer({ id: 'bbox-line', type: 'line', source: 'bbox-rect',
+        paint: { 'line-color': '#10b981', 'line-width': 2, 'line-dasharray': [4, 2] } })
+    })
+    mapRef.current = map
+    return () => map.remove()
+  }, [])
+
+  // Update rectangle whenever bbox changes
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !bbox || bbox.some(v => isNaN(v))) return
+    const [lonMin, latMin, lonMax, latMax] = bbox
+    if (lonMin >= lonMax || latMin >= latMax) return
+    const geojson = {
+      type: 'FeatureCollection',
+      features: [{ type: 'Feature', geometry: {
+        type: 'Polygon',
+        coordinates: [[[lonMin, latMin], [lonMax, latMin], [lonMax, latMax], [lonMin, latMax], [lonMin, latMin]]],
+      } }],
+    }
+    const apply = () => {
+      const src = map.getSource('bbox-rect')
+      if (src) {
+        src.setData(geojson)
+        map.fitBounds([[lonMin, latMin], [lonMax, latMax]], { padding: 30, animate: true, maxZoom: 12 })
+      }
+    }
+    if (map.loaded()) apply(); else map.once('load', apply)
+  }, [bbox])
+
+  return <div ref={containerRef} className="w-full h-44 rounded-lg overflow-hidden mt-2 border border-gray-700" />
 }
 
 function WeightsStep({ form, mineral, onPreset, onWeightChange, onNdviChange, onTopNChange }) {
@@ -179,6 +245,7 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
               ))}
             </div>
           </label>
+          <AoiBboxMap bbox={form.bbox} />
         </div>
       ),
     },
