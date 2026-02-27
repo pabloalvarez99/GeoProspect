@@ -14,10 +14,12 @@ const SORT_OPTIONS = [
 /** Convert decimal degrees to DMS string, e.g. 29°52'12"S */
 function toDMS(deg, isLat) {
   const abs = Math.abs(deg)
-  const d = Math.floor(abs)
+  let d = Math.floor(abs)
   const mAll = (abs - d) * 60
-  const m = Math.floor(mAll)
-  const s = Math.round((mAll - m) * 60)
+  let m = Math.floor(mAll)
+  let s = Math.round((mAll - m) * 60)
+  if (s === 60) { s = 0; m += 1 }
+  if (m === 60) { m = 0; d += 1 }
   const dir = isLat ? (deg >= 0 ? 'N' : 'S') : (deg >= 0 ? 'E' : 'W')
   return `${d}°${String(m).padStart(2, '0')}'${String(s).padStart(2, '0')}"${dir}`
 }
