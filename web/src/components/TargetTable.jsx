@@ -91,7 +91,13 @@ function InterpretCard({ jobId, clusterId, onClose }) {
         </div>
       )}
       {state === 'error' && <p className="text-red-400">⚠️ {text}</p>}
-      {state === 'done' && <p className="leading-relaxed whitespace-pre-wrap">{text}</p>}
+      {state === 'done' && (
+        <div className="space-y-1.5">
+          {text.split(/\n+/).filter(Boolean).map((para, i) => (
+            <p key={i} className="leading-relaxed text-gray-200">{para}</p>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

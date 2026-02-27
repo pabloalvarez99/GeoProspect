@@ -76,6 +76,12 @@ export default function Results() {
   const flyToRef = useRef(null)
   const [showAI, setShowAI] = useState(false)
   const [showReport, setShowReport] = useState(false)
+  const { data: aiStatus } = useQuery({
+    queryKey: ['ai-status', id],
+    queryFn: () => apiFetch(`/jobs/${id}/ai/status`),
+    retry: false,
+    enabled: !!id,
+  })
   const { data: quality } = useQuery({
     queryKey: ['quality', id],
     queryFn: () => apiFetch(`/jobs/${id}/quality`),
@@ -150,21 +156,28 @@ export default function Results() {
           )}
           {job.status === 'complete' && (
             <>
+              {aiStatus && !aiStatus.available && (
+                <span className="text-xs text-amber-400 bg-amber-900/40 px-2 py-1 rounded-lg" title={aiStatus.message}>
+                  ⚠ IA no configurada
+                </span>
+              )}
               <button
                 onClick={() => setShowReport(true)}
-                className="text-sm px-3 py-1.5 rounded-lg bg-gray-800 text-gray-300 hover:bg-gray-700 transition flex items-center gap-1.5"
-                title="Generar informe geológico completo con IA"
+                disabled={aiStatus && !aiStatus.available}
+                className="text-sm px-3 py-1.5 rounded-lg bg-gray-800 text-gray-300 hover:bg-gray-700 transition flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
+                title={aiStatus?.available ? "Generar informe geológico completo con IA" : (aiStatus?.message ?? "Cargando...")}
               >
                 📄 Informe IA
               </button>
               <button
                 onClick={() => setShowAI(v => !v)}
-                className={`text-sm px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 ${
+                disabled={aiStatus && !aiStatus.available}
+                className={`text-sm px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed ${
                   showAI
                     ? 'bg-emerald-700 text-white'
                     : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
                 }`}
-                title="Asistente Geológico IA"
+                title={aiStatus?.available ? "Asistente Geológico IA" : (aiStatus?.message ?? "Cargando...")}
               >
                 🤖 Asistente IA
               </button>
