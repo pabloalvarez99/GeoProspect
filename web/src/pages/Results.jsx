@@ -76,24 +76,25 @@ export default function Results() {
   const flyToRef = useRef(null)
   const [showAI, setShowAI] = useState(false)
   const [showReport, setShowReport] = useState(false)
-  const { data: aiStatus } = useQuery({
-    queryKey: ['ai-status', id],
-    queryFn: () => apiFetch(`/jobs/${id}/ai/status`),
-    retry: false,
-    enabled: !!id && job?.status === 'complete',
-  })
-  const { data: quality } = useQuery({
-    queryKey: ['quality', id],
-    queryFn: () => apiFetch(`/jobs/${id}/quality`),
-    retry: false,
-    enabled: !!id && job?.status === 'complete',
-  })
   const { data: job, isLoading, isError, refetch } = useQuery({
     queryKey: ['job', id],
     queryFn: () => fetchJob(id),
     retry: false,
     refetchInterval: (data) =>
       data?.status === 'complete' || data?.status === 'failed' ? false : 3000,
+  })
+  const isComplete = job?.status === 'complete'
+  const { data: aiStatus } = useQuery({
+    queryKey: ['ai-status', id],
+    queryFn: () => apiFetch(`/jobs/${id}/ai/status`),
+    retry: false,
+    enabled: isComplete,
+  })
+  const { data: quality } = useQuery({
+    queryKey: ['quality', id],
+    queryFn: () => apiFetch(`/jobs/${id}/quality`),
+    retry: false,
+    enabled: isComplete,
   })
 
   if (isLoading) return (
