@@ -6,6 +6,7 @@ import { apiFetch } from '../api/client'
 import ProgressStream from '../components/ProgressStream'
 import MapViewer from '../components/MapViewer'
 import TargetTable from '../components/TargetTable'
+import AIChatPanel from '../components/AIChatPanel'
 import Spinner from '../components/Spinner'
 
 function FailedView({ error, onNew, onRetry }) {
@@ -72,6 +73,7 @@ export default function Results() {
   const { id } = useParams()
   const nav = useNavigate()
   const flyToRef = useRef(null)
+  const [showAI, setShowAI] = useState(false)
   const { data: quality } = useQuery({
     queryKey: ['quality', id],
     queryFn: () => apiFetch(`/jobs/${id}/quality`),
@@ -145,9 +147,22 @@ export default function Results() {
             </div>
           )}
           {job.status === 'complete' && (
-            <button onClick={() => nav(`/compare/${id}/`)} className="text-sm text-emerald-400 hover:text-emerald-300">
-              Comparar →
-            </button>
+            <>
+              <button
+                onClick={() => setShowAI(v => !v)}
+                className={`text-sm px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 ${
+                  showAI
+                    ? 'bg-emerald-700 text-white'
+                    : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
+                }`}
+                title="Asistente Geológico IA"
+              >
+                🤖 Asistente IA
+              </button>
+              <button onClick={() => nav(`/compare/${id}/`)} className="text-sm text-emerald-400 hover:text-emerald-300">
+                Comparar →
+              </button>
+            </>
           )}
         </div>
       </header>
@@ -161,6 +176,9 @@ export default function Results() {
           <>
             <MapViewer jobId={id} bbox={job.bbox} onMapReady={(fn) => { flyToRef.current = fn }} />
             <TargetTable jobId={id} onTargetClick={(lon, lat) => flyToRef.current?.(lon, lat)} />
+            {showAI && (
+              <AIChatPanel jobId={id} onClose={() => setShowAI(false)} />
+            )}
           </>
         ) : (
           <FailedView
