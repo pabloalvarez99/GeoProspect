@@ -7,6 +7,23 @@ import NewAnalysisWizard from '../components/NewAnalysisWizard'
 vi.mock('../api/jobs', () => ({ createJob: vi.fn() }))
 vi.mock('../api/client', () => ({ fetchConfig: vi.fn().mockResolvedValue(null) }))
 
+// maplibre-gl requires WebGL which is unavailable in jsdom — stub it out
+vi.mock('maplibre-gl', () => {
+  class MockMap {
+    constructor() {
+      this.on = (event, cb) => { if (event === 'load') cb() }
+      this.once = (event, cb) => { if (event === 'load') cb() }
+      this.addSource = () => {}
+      this.addLayer = () => {}
+      this.getSource = () => ({ setData: () => {} })
+      this.fitBounds = () => {}
+      this.loaded = () => true
+      this.remove = () => {}
+    }
+  }
+  return { default: { Map: MockMap } }
+})
+
 const renderWizard = (props = {}) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(

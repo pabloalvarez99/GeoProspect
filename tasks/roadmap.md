@@ -1,6 +1,6 @@
 # GeoProspect — Roadmap de mejoras
 
-> Estado actual: MVP funcional en Railway + Vercel. Pipeline completo, tiles con colormaps, UI española completa, presets minerales, scores por índice, persistencia Railway Volume.
+> Estado actual: 21/22 ítems completos. Cloud masking SCL, AOI preview en wizard, tests frontend 13/13. Solo queda #19 (CORS env var en Railway).
 >
 > ✅ = implementado | 🔲 = pendiente
 
@@ -95,7 +95,7 @@
 **Solución:** Aplicar stretch de contraste al score final (percentil 2–98 → [0,1]) o usar un modelo más discriminante.
 **Archivos:** `geoprospect/prospectivity/model.py`
 
-### 15. Cloud masking con banda SCL
+### ✅ 15. Cloud masking con banda SCL
 **Problema:** No se usa la banda SCL (Scene Classification Layer) de Sentinel-2 L2A para enmascarar nubes.
 **Solución:** Descargar B_SCL, usarla como máscara en `stack_bands()` para invalidar pixels nubosos.
 **Archivos:** `ingestion/aws_sentinel.py`, `preprocessing/band_stack.py`
@@ -122,7 +122,7 @@
 **Solución:** Forzar `ALLOWED_ORIGINS` en Railway env, validar que esté seteada en startup.
 **Archivos:** `geoprospect/api/main.py`
 
-### 20. Tests para frontend
+### ✅ 20. Tests para frontend
 **Problema:** Los tests de React (Jest/Vitest) son stubs mínimos para JobCard y ProgressStream.
 **Solución:** Tests con React Testing Library para MapViewer, TargetTable, NewAnalysisWizard.
 
