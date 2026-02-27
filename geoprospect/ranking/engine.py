@@ -4,8 +4,10 @@ from pathlib import Path
 import numpy as np
 import geopandas as gpd
 from shapely.geometry import shape
+import rasterio
 from rasterio import features
 from rasterio.transform import Affine
+from rasterio.warp import transform as warp_transform
 from scipy.ndimage import label
 from geoprospect.core.base import BaseProcessor, StageResult
 
@@ -76,15 +78,54 @@ def rank_targets(
     return gdf
 
 
+def sample_index_values(
+    index_paths: dict[str, Path],
+    points: list[tuple[float, float]],
+    src_crs,
+) -> dict[str, list[float]]:
+    """
+    Sample each index raster at the given points (in src_crs coordinates).
+    Returns {layer_name: [value_per_point]}.
+    Missing/unreadable files are silently skipped.
+    """
+    result: dict[str, list[float]] = {}
+    for name, path in index_paths.items():
+        if not path or not Path(path).exists():
+            continue
+        try:
+            with rasterio.open(str(path)) as src:
+                if src.crs and src_crs and src.crs != src_crs:
+                    xs = [p[0] for p in points]
+                    ys = [p[1] for p in points]
+                    xs, ys = warp_transform(src_crs, src.crs, xs, ys)
+                    pts = list(zip(xs, ys))
+                else:
+                    pts = points
+                vals = [v[0] for v in src.sample(pts)]
+                result[name] = [float(v) for v in vals]
+        except Exception as e:
+            logger.warning(f"Could not sample {name}: {e}")
+    return result
+
+
 class RankingStage(BaseProcessor):
     """Clusters prospectivity raster and produces ranked target polygons."""
 
     stage_name = "ranking"
 
-    def __init__(self, output_dir: Path, prospectivity_path: Path, config) -> None:
+    def __init__(
+        self,
+        output_dir: Path,
+        prospectivity_path: Path,
+        config,
+        indices_dir=None,
+        structural_dir=None,
+    ) -> None:
         super().__init__(output_dir)
         self.prospectivity_path = prospectivity_path
         self.config = config  # AppConfig
+        self.indices_dir = indices_dir
+        self.structural_dir = structural_dir
 
     def expected_outputs(self) -> list[Path]:
         return [
@@ -93,7 +134,6 @@ class RankingStage(BaseProcessor):
         ]
 
     def process(self, **kwargs) -> StageResult:
-        import rasterio
         with rasterio.open(self.prospectivity_path) as src:
             score = src.read(1).astype(np.float32)
             transform = src.transform
@@ -106,6 +146,22 @@ class RankingStage(BaseProcessor):
             top_n=self.config.ranking.top_n,
             min_area_ha=self.config.ranking.min_area_ha,
         )
+
+        # Sample per-index values at each target centroid
+        if len(gdf) > 0 and (self.indices_dir or self.structural_dir):
+            index_paths = {}
+            if self.indices_dir:
+                index_paths["iron_oxide"] = Path(self.indices_dir) / "iron_oxide.tif"
+                index_paths["clay_mineral"] = Path(self.indices_dir) / "clay_mineral.tif"
+                index_paths["ndvi"] = Path(self.indices_dir) / "ndvi.tif"
+            if self.structural_dir:
+                index_paths["structural_density"] = Path(self.structural_dir) / "structural_density.tif"
+            centroids = gdf.geometry.centroid
+            points_utm = [(c.x, c.y) for c in centroids]
+            scores = sample_index_values(index_paths, points_utm, src_crs=gdf.crs)
+            for col, vals in scores.items():
+                if len(vals) == len(gdf):
+                    gdf[col] = vals
 
         targets_path = self.output_dir / "targets.gpkg"
         gdf.to_file(targets_path, driver="GPKG")

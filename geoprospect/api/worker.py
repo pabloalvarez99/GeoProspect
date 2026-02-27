@@ -159,6 +159,8 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db, cancel: "threadin
         output_dir=out_dir,
         prospectivity_path=out_dir / "prospectivity.tif",
         config=cfg,
+        indices_dir=indices_dir,
+        structural_dir=structural_dir,
     ))
     prog.push(job.id, "ranking", "complete")
 
