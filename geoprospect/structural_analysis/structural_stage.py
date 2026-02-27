@@ -95,6 +95,7 @@ class StructuralAnalysisStage(BaseProcessor):
                 count=1, dtype=rasterio.float32, driver="GTiff",
                 height=out_h, width=out_w, transform=out_transform,
                 nodata=None,  # clear SRTM int16 nodata; hillshade/density have no nodata
+                tiled=True, blockxsize=256, blockysize=256, compress="deflate",
             )
 
         shade = compute_multidirectional_hillshade(

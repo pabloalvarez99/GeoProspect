@@ -18,7 +18,11 @@ export async function apiFetch(path, options = {}) {
   })
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: res.statusText }))
-    throw new Error(err.detail || res.statusText)
+    const detail = err.detail
+    const msg = Array.isArray(detail)
+      ? detail.map(e => e.msg || JSON.stringify(e)).join('; ')
+      : detail || res.statusText
+    throw new Error(msg)
   }
   return res.json()
 }

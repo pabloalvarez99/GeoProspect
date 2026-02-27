@@ -39,7 +39,7 @@ class SpectralIndexStage(BaseProcessor):
 
         profile.update(
             count=1, dtype=rasterio.float32, driver="GTiff",
-            tiled=True, blockxsize=_CHUNK, blockysize=_CHUNK,
+            tiled=True, blockxsize=256, blockysize=256, compress="deflate",
         )
 
         output_paths = {

@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 
 
 def _build_overviews(out_dir: Path) -> None:
-    """Add overview pyramids to all output GeoTIFFs so rio-tiler is memory-efficient."""
+    """Add overview pyramids to all output GeoTIFFs so rio-tiler serves tiles efficiently."""
     import rasterio
     from rasterio.enums import Resampling as Rs
     tifs = list(out_dir.rglob("*.tif"))
@@ -39,9 +39,9 @@ def _build_overviews(out_dir: Path) -> None:
             with rasterio.open(tif, "r+") as ds:
                 if ds.overviews(1):
                     continue  # already has overviews
-                levels = [2, 4, 8, 16, 32]
-                ds.build_overviews(levels, Rs.average)
+                ds.build_overviews([2, 4, 8, 16, 32], Rs.average)
                 ds.update_tags(ns="rio_overview", resampling="average")
+            logger.info(f"Built overviews for {tif.name}")
         except Exception as e:
             logger.warning(f"Could not build overviews for {tif}: {e}")
 

@@ -119,7 +119,10 @@ class ProspectivityStage(BaseProcessor):
             profile = ref.profile.copy()
             height, width = ref.height, ref.width
 
-        profile.update(count=1, dtype=rasterio.float32, driver="GTiff")
+        profile.update(
+            count=1, dtype=rasterio.float32, driver="GTiff",
+            tiled=True, blockxsize=256, blockysize=256, compress="deflate",
+        )
         out_path = self.output_dir / "prospectivity.tif"
 
         score_mean = score_max = score_min = None
