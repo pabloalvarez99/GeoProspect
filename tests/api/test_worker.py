@@ -116,6 +116,18 @@ def test_worker_stores_traceback_in_error_field(db_session):
     assert "bad config" in job.error
 
 
+def test_worker_handles_cancellation(db_session):
+    """InterruptedError from _run_stages → job.status = FAILED, error = 'Cancelled' (lines 252-255)."""
+    job = _make_job(db_session)
+
+    with patch.object(_worker_mod, "_run_stages", side_effect=InterruptedError("user cancelled")):
+        _call_real_run_job(db_session, job.id, job.config, job.data_dir)
+
+    db_session.refresh(job)
+    assert job.status == JobStatus.FAILED
+    assert "Cancelled" in job.error
+
+
 def test_worker_sets_complete_on_success(db_session):
     """On successful run, job.status = COMPLETE and completed_at is set."""
     job = _make_job(db_session)
