@@ -230,6 +230,12 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
 
   const weightsOk = Math.abs(form.weight_iron + form.weight_clay + form.weight_density - 1.0) < 0.05
 
+  // Sentinel-2 tile: 2 digits + 1 uppercase letter + 2 uppercase letters (e.g. 19JCH)
+  const tileOk = /^\d{2}[A-Z][A-Z]{2}$/.test(form.tile)
+  // Date: Sentinel-2A launched 2015-06-23; not in the future
+  const today = new Date().toISOString().slice(0, 10)
+  const dateOk = form.date >= '2015-06-23' && form.date <= today
+
   async function handleLaunch() {
     setLoading(true)
     setError('')
@@ -284,12 +290,20 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
             <input className="w-full bg-gray-800 rounded px-3 py-2 text-sm mt-1 font-mono uppercase"
               placeholder="e.g. 19JCH"
               value={form.tile} onChange={e => setForm(f => ({ ...f, tile: e.target.value.toUpperCase() }))} />
+            {form.tile && !tileOk && (
+              <p className="text-xs text-red-400 mt-1">Formato incorrecto — debe ser 5 caracteres: 2 dígitos + 3 letras (ej: 19JCH)</p>
+            )}
             <TileHint bbox={form.bbox} />
           </label>
           <label className="block">
             <span className="text-sm text-gray-400">Fecha</span>
             <input type="date" className="w-full bg-gray-800 rounded px-3 py-2 text-sm mt-1"
               value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} />
+            {form.date && !dateOk && (
+              <p className="text-xs text-red-400 mt-1">
+                {form.date > today ? 'La fecha no puede ser futura' : 'Sentinel-2 disponible desde 2015-06-23'}
+              </p>
+            )}
           </label>
           <p className="text-xs text-gray-500">MDE: SRTM (automático)</p>
         </div>
@@ -315,7 +329,10 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
     },
   ]
 
-  const canNext = step < 3 && (step !== 2 || weightsOk) && (step !== 0 || form.name.trim())
+  const canNext = step < 3
+    && (step !== 0 || form.name.trim())
+    && (step !== 1 || (tileOk && dateOk))
+    && (step !== 2 || weightsOk)
 
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
