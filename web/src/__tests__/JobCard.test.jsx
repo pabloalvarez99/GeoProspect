@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, test, expect } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import JobCard from '../components/JobCard'
 
 const baseJob = {
@@ -10,22 +11,29 @@ const baseJob = {
   created_at: new Date().toISOString(),
 }
 
-// JobCard uses useNavigate, which requires a Router context
-const renderWithRouter = (ui) => render(<MemoryRouter>{ui}</MemoryRouter>)
+// JobCard uses useNavigate + useQueryClient — needs both providers
+const renderWithProviders = (ui) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>
+  )
+}
 
 describe('JobCard', () => {
   test('renders job name', () => {
-    renderWithRouter(<JobCard job={baseJob} />)
+    renderWithProviders(<JobCard job={baseJob} />)
     expect(screen.getByText('Test Job')).toBeInTheDocument()
   })
 
   test('shows status badge', () => {
-    renderWithRouter(<JobCard job={baseJob} />)
-    expect(screen.getByText('complete')).toBeInTheDocument()
+    renderWithProviders(<JobCard job={baseJob} />)
+    expect(screen.getByText('Completo')).toBeInTheDocument()
   })
 
   test('failed status badge present', () => {
-    renderWithRouter(<JobCard job={{ ...baseJob, status: 'failed' }} />)
-    expect(screen.getByText('failed')).toBeInTheDocument()
+    renderWithProviders(<JobCard job={{ ...baseJob, status: 'failed' }} />)
+    expect(screen.getByText('Fallido')).toBeInTheDocument()
   })
 })

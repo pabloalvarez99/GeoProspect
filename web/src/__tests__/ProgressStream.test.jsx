@@ -7,16 +7,17 @@ global.EventSource = class {
   constructor() { this.close = () => {} }
 }
 
-// Mock getToken so ProgressStream can build the EventSource URL
+// Mock getToken + API_BASE so ProgressStream can build the EventSource URL
 vi.mock('../api/client', () => ({
   getToken: () => 'test-token',
+  API_BASE: '',
 }))
 
 describe('ProgressStream', () => {
-  test('renders pipeline stage labels', () => {
+  test('renders pipeline stage labels in Spanish', () => {
     render(<ProgressStream jobId="test-job" />)
-    expect(screen.getByText('downloading')).toBeInTheDocument()
-    expect(screen.getByText('spectral')).toBeInTheDocument()
-    expect(screen.getByText('prospectivity')).toBeInTheDocument()
+    expect(screen.getByText('Descargando')).toBeInTheDocument()
+    expect(screen.getByText('Índices espectrales')).toBeInTheDocument()
+    expect(screen.getByText('Prospectividad')).toBeInTheDocument()
   })
 })
