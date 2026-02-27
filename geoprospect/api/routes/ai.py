@@ -257,7 +257,14 @@ def job_chat(
             logger.error("Claude API error: %s", exc)
             yield f"data: {json.dumps({'error': str(exc)})}\n\n"
 
-    return StreamingResponse(generate(), media_type="text/event-stream")
+    return StreamingResponse(
+        generate(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",  # disable nginx buffering on Railway
+        },
+    )
 
 
 @router.post("/{job_id}/targets/{cluster_id}/interpret")
@@ -354,4 +361,11 @@ def generate_report(
             logger.error("Claude API error in report generation: %s", exc)
             yield f"data: {json.dumps({'error': str(exc)})}\n\n"
 
-    return StreamingResponse(generate(), media_type="text/event-stream")
+    return StreamingResponse(
+        generate(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",  # disable nginx buffering on Railway
+        },
+    )

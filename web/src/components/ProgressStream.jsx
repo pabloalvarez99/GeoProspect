@@ -88,6 +88,7 @@ export default function ProgressStream({ jobId, jobStatus, onComplete }) {
             <div className={`w-3 h-3 rounded-full flex-shrink-0 ${
               s === 'complete' ? 'bg-emerald-400' :
               s === 'running'  ? 'bg-yellow-400 animate-pulse' :
+              s === 'failed'   ? 'bg-red-500' :
               'bg-gray-700'
             }`} />
             <div>
