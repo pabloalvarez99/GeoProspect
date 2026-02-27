@@ -4,7 +4,14 @@ import { useQuery } from '@tanstack/react-query'
 import { fetchJobs } from '../api/jobs'
 import SplitMap from '../components/SplitMap'
 
-const LAYERS = ['prospectivity', 'ndvi', 'iron_oxide', 'clay_mineral', 'hillshade', 'structural_density']
+const LAYERS = [
+  { value: 'prospectivity',     label: 'Prospectividad' },
+  { value: 'ndvi',              label: 'NDVI' },
+  { value: 'iron_oxide',        label: 'Óxido de Hierro' },
+  { value: 'clay_mineral',      label: 'Arcilla' },
+  { value: 'hillshade',         label: 'Relieve' },
+  { value: 'structural_density',label: 'Dens. Estructural' },
+]
 
 export default function Compare() {
   const { id1, id2: urlId2 } = useParams()
@@ -32,7 +39,7 @@ export default function Compare() {
             <span className="text-xs text-gray-400">Capa A:</span>
             <select value={layer1} onChange={e => setLayer1(e.target.value)}
               className="bg-gray-800 text-xs rounded px-2 py-1">
-              {LAYERS.map(l => <option key={l} value={l}>{l}</option>)}
+              {LAYERS.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
             </select>
           </div>
 
@@ -51,7 +58,7 @@ export default function Compare() {
             <span className="text-xs text-gray-400">Capa B:</span>
             <select value={layer2} onChange={e => setLayer2(e.target.value)}
               className="bg-gray-800 text-xs rounded px-2 py-1">
-              {LAYERS.map(l => <option key={l} value={l}>{l}</option>)}
+              {LAYERS.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
             </select>
           </div>
         </div>

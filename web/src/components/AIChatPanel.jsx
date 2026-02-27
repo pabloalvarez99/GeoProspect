@@ -27,14 +27,14 @@ export default function AIChatPanel({ jobId, onClose }) {
     return () => abortRef.current?.abort()
   }, [])
 
-  const sendMessage = async () => {
-    const text = input.trim()
+  const sendMessage = async (overrideText) => {
+    const text = (overrideText ?? input).trim()
     if (!text || isStreaming) return
 
     const userMsg = { role: 'user', content: text }
     const allMessages = [...messages, userMsg]
     setMessages(allMessages)
-    setInput('')
+    if (!overrideText) setInput('')
     setIsStreaming(true)
 
     // Add empty assistant placeholder for streaming
@@ -206,7 +206,7 @@ export default function AIChatPanel({ jobId, onClose }) {
           {QUICK_PROMPTS.map((p, i) => (
             <button
               key={i}
-              onClick={() => { setInput(p.text); inputRef.current?.focus() }}
+              onClick={() => sendMessage(p.text)}
               className="w-full text-left text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg px-3 py-2 transition"
             >
               {p.label}
