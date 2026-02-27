@@ -42,9 +42,13 @@ class JobCreate(BaseModel):
     @classmethod
     def date_format(cls, v: str) -> str:
         try:
-            _date.fromisoformat(v)
+            d = _date.fromisoformat(v)
         except ValueError:
             raise ValueError("date must be in YYYY-MM-DD format")
+        if d < _date(2015, 6, 23):
+            raise ValueError("Sentinel-2 data is available from 2015-06-23 onwards")
+        if d > _date.today():
+            raise ValueError("date cannot be in the future")
         return v
 
     @field_validator("bbox")

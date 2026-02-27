@@ -335,9 +335,9 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
     && (step !== 2 || weightsOk)
 
   return (
-    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
-      <div className="bg-gray-900 rounded-xl p-8 w-full max-w-lg shadow-2xl">
-        <div className="flex items-center justify-between mb-6">
+    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+      <div className="bg-gray-900 rounded-xl w-full max-w-lg shadow-2xl flex flex-col max-h-[90vh]">
+        <div className="flex items-center justify-between px-8 pt-8 pb-6 shrink-0">
           <h2 className="text-lg font-bold">Nuevo Análisis — {steps[step].title}</h2>
           <div className="flex gap-1">
             {steps.map((s, i) => (
@@ -346,9 +346,9 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
           </div>
         </div>
 
-        <div className="mb-6">{steps[step].content}</div>
+        <div className="overflow-y-auto px-8 pb-6 flex-1">{steps[step].content}</div>
 
-        <div className="flex justify-between">
+        <div className="flex justify-between px-8 pb-8 pt-4 border-t border-gray-800 shrink-0">
           <button onClick={onClose} className="text-gray-500 text-sm hover:text-gray-300">Cancelar</button>
           <div className="flex gap-2">
             {step > 0 && (
