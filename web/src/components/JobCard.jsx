@@ -70,9 +70,15 @@ export default function JobCard({ job }) {
           )}
         </div>
       </div>
-      <div className="flex items-center gap-2 mt-1">
+      <div className="flex items-center gap-2 mt-1 flex-wrap">
         <p className="text-gray-400 text-xs">{new Date(job.created_at).toLocaleDateString()}</p>
-        {job.bbox && (
+        {job.tile && (
+          <span className="text-gray-500 text-xs font-mono">{job.tile}</span>
+        )}
+        {job.date && (
+          <span className="text-gray-600 text-xs">{job.date}</span>
+        )}
+        {job.bbox && !job.tile && (
           <p className="text-gray-600 text-xs">
             [{job.bbox[0].toFixed(1)}°, {job.bbox[1].toFixed(1)}°]
           </p>

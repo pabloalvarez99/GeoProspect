@@ -49,12 +49,23 @@ class Job(Base):
     completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     owner_id: Mapped[Optional[str]] = mapped_column(String, nullable=True)
 
-    @property
-    def bbox(self):
+    def _config_dict(self):
         if self.config:
             try:
                 import json
-                return json.loads(self.config).get('aoi', {}).get('bbox')
+                return json.loads(self.config)
             except Exception:
-                return None
-        return None
+                pass
+        return {}
+
+    @property
+    def bbox(self):
+        return self._config_dict().get('aoi', {}).get('bbox')
+
+    @property
+    def tile(self):
+        return self._config_dict().get('sentinel2', {}).get('tile')
+
+    @property
+    def date(self):
+        return self._config_dict().get('sentinel2', {}).get('date')

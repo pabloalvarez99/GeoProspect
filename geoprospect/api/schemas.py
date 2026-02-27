@@ -106,5 +106,7 @@ class JobResponse(BaseModel):
     created_at: datetime
     completed_at: Optional[datetime]
     bbox: Optional[list[float]] = None
+    tile: Optional[str] = None
+    date: Optional[str] = None
 
     model_config = {"from_attributes": True}

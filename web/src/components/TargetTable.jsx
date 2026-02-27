@@ -115,6 +115,34 @@ export default function TargetTable({ jobId, onTargetClick }) {
                   ? `${p.lat.toFixed(4)}°, ${p.lon.toFixed(4)}°`
                   : `X: ${p.x_centroid?.toFixed(0)} Y: ${p.y_centroid?.toFixed(0)}`}
               </p>
+              {[
+                { key: 'iron_oxide',         abbr: 'Fe', cls: 'bg-orange-500' },
+                { key: 'clay_mineral',       abbr: 'Ar', cls: 'bg-yellow-500' },
+                { key: 'ndvi',               abbr: 'ND', cls: 'bg-green-500' },
+                { key: 'structural_density', abbr: 'Es', cls: 'bg-blue-500' },
+              ].filter(o => p[o.key] != null).length > 0 && (
+                <div className="mt-1.5 space-y-0.5">
+                  {[
+                    { key: 'iron_oxide',         abbr: 'Fe', cls: 'bg-orange-500' },
+                    { key: 'clay_mineral',       abbr: 'Ar', cls: 'bg-yellow-500' },
+                    { key: 'ndvi',               abbr: 'ND', cls: 'bg-green-500' },
+                    { key: 'structural_density', abbr: 'Es', cls: 'bg-blue-500' },
+                  ].filter(o => p[o.key] != null).map(o => (
+                    <div key={o.key} className="flex items-center gap-1">
+                      <span className="text-gray-600 w-4 text-right" style={{ fontSize: '9px' }}>{o.abbr}</span>
+                      <div className="flex-1 bg-gray-800 rounded-full h-1.5">
+                        <div
+                          className={`${o.cls} h-1.5 rounded-full transition-all`}
+                          style={{ width: `${Math.min(100, Math.max(0, (p[o.key] ?? 0) * 100))}%` }}
+                        />
+                      </div>
+                      <span className="text-gray-500 w-7 text-right" style={{ fontSize: '9px' }}>
+                        {p[o.key].toFixed(2)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )
         })}
