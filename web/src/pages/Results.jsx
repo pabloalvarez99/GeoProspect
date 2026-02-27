@@ -1,13 +1,12 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { fetchJob, retryJob } from '../api/jobs'
 import { apiFetch } from '../api/client'
 import ProgressStream from '../components/ProgressStream'
 import MapViewer from '../components/MapViewer'
 import TargetTable from '../components/TargetTable'
-import AIChatPanel from '../components/AIChatPanel'
-import AIReportPanel from '../components/AIReportPanel'
 import Spinner from '../components/Spinner'
 
 function FailedView({ error, onNew, onRetry }) {
@@ -74,8 +73,7 @@ export default function Results() {
   const { id } = useParams()
   const nav = useNavigate()
   const flyToRef = useRef(null)
-  const [showAI, setShowAI] = useState(false)
-  const [showReport, setShowReport] = useState(false)
+
   const { data: job, isLoading, isError, refetch } = useQuery({
     queryKey: ['job', id],
     queryFn: () => fetchJob(id),
@@ -83,18 +81,12 @@ export default function Results() {
     refetchInterval: (data) =>
       data?.status === 'complete' || data?.status === 'failed' ? false : 3000,
   })
-  const isComplete = job?.status === 'complete'
-  const { data: aiStatus } = useQuery({
-    queryKey: ['ai-status', id],
-    queryFn: () => apiFetch(`/jobs/${id}/ai/status`),
-    retry: false,
-    enabled: isComplete,
-  })
+
   const { data: quality } = useQuery({
     queryKey: ['quality', id],
     queryFn: () => apiFetch(`/jobs/${id}/quality`),
     retry: false,
-    enabled: isComplete,
+    enabled: job?.status === 'complete',
   })
 
   if (isLoading) return (
@@ -142,7 +134,7 @@ export default function Results() {
           {quality && (
             <div className="flex items-center gap-2 text-xs text-gray-400">
               {quality.cloud_coverage_pct != null && (
-                <span title="Estimated cloud coverage" className={`px-2 py-0.5 rounded ${
+                <span title="Cobertura de nubes estimada" className={`px-2 py-0.5 rounded ${
                   quality.cloud_coverage_pct > 30 ? 'bg-red-900/60 text-red-300' :
                   quality.cloud_coverage_pct > 10 ? 'bg-yellow-900/60 text-yellow-300' :
                   'bg-emerald-900/60 text-emerald-300'
@@ -156,36 +148,9 @@ export default function Results() {
             </div>
           )}
           {job.status === 'complete' && (
-            <>
-              {aiStatus && !aiStatus.available && (
-                <span className="text-xs text-amber-400 bg-amber-900/40 px-2 py-1 rounded-lg" title={aiStatus.message}>
-                  ⚠ IA no configurada
-                </span>
-              )}
-              <button
-                onClick={() => setShowReport(true)}
-                disabled={aiStatus && !aiStatus.available}
-                className="text-sm px-3 py-1.5 rounded-lg bg-gray-800 text-gray-300 hover:bg-gray-700 transition flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
-                title={aiStatus?.available ? "Generar informe geológico completo con IA" : (aiStatus?.message ?? "Cargando...")}
-              >
-                📄 Informe IA
-              </button>
-              <button
-                onClick={() => setShowAI(v => !v)}
-                disabled={aiStatus && !aiStatus.available}
-                className={`text-sm px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed ${
-                  showAI
-                    ? 'bg-emerald-700 text-white'
-                    : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
-                }`}
-                title={aiStatus?.available ? "Asistente Geológico IA" : (aiStatus?.message ?? "Cargando...")}
-              >
-                🤖 Asistente IA
-              </button>
-              <button onClick={() => nav(`/compare/${id}/`)} className="text-sm text-emerald-400 hover:text-emerald-300">
-                Comparar →
-              </button>
-            </>
+            <button onClick={() => nav(`/compare/${id}/`)} className="text-sm text-emerald-400 hover:text-emerald-300">
+              Comparar →
+            </button>
           )}
         </div>
       </header>
@@ -199,12 +164,6 @@ export default function Results() {
           <>
             <MapViewer jobId={id} bbox={job.bbox} onMapReady={(fn) => { flyToRef.current = fn }} />
             <TargetTable jobId={id} onTargetClick={(lon, lat) => flyToRef.current?.(lon, lat)} />
-            {showAI && (
-              <AIChatPanel jobId={id} onClose={() => setShowAI(false)} />
-            )}
-            {showReport && (
-              <AIReportPanel jobId={id} jobName={job.name} onClose={() => setShowReport(false)} />
-            )}
           </>
         ) : (
           <FailedView

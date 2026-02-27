@@ -1,7 +1,7 @@
 import React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { fetchTargets } from '../api/jobs'
-import { API_BASE, authHeaders, apiFetch } from '../api/client'
+import { API_BASE, authHeaders } from '../api/client'
 
 const SORT_OPTIONS = [
   { value: 'score_mean',         label: 'Prospectividad' },
@@ -21,7 +21,7 @@ function toDMS(deg, isLat) {
   if (s === 60) { s = 0; m += 1 }
   if (m === 60) { m = 0; d += 1 }
   const dir = isLat ? (deg >= 0 ? 'N' : 'S') : (deg >= 0 ? 'E' : 'W')
-  return `${d}°${String(m).padStart(2, '0')}'${String(s).padStart(2, '0')}"${dir}`
+  return `${d}°${String(m).padStart(2, '0')}'${String(s).padStart(2, '00')}"${dir}`
 }
 
 function dominantIndex(p) {
@@ -69,55 +69,8 @@ function DownloadBtn({ jobId, fmt, filename, label, blue = false }) {
   )
 }
 
-/** One-shot AI interpretation card for a single target. */
-function InterpretCard({ jobId, clusterId, onClose }) {
-  const [state, setState] = React.useState('loading') // loading | done | error
-  const [text, setText] = React.useState('')
-
-  React.useEffect(() => {
-    let cancelled = false
-    apiFetch(`/jobs/${jobId}/targets/${clusterId}/interpret`, { method: 'POST' })
-      .then(data => { if (!cancelled) { setText(data.interpretation); setState('done') } })
-      .catch(err => { if (!cancelled) { setText(err.message); setState('error') } })
-    return () => { cancelled = true }
-  }, [jobId, clusterId])
-
-  return (
-    <div
-      className="mx-4 mb-3 bg-gray-800 rounded-xl p-3 text-xs text-gray-200 border border-gray-700"
-      onClick={e => e.stopPropagation()}
-    >
-      <div className="flex justify-between items-center mb-2">
-        <span className="text-emerald-400 font-medium flex items-center gap-1">
-          🤖 Interpretación IA
-        </span>
-        <button onClick={onClose} className="text-gray-500 hover:text-white text-sm">×</button>
-      </div>
-      {state === 'loading' && (
-        <div className="flex items-center gap-2 text-gray-400">
-          <span className="inline-flex gap-0.5">
-            {[0, 150, 300].map(d => (
-              <span key={d} className="animate-bounce w-1 h-1 bg-gray-400 rounded-full" style={{ animationDelay: `${d}ms` }} />
-            ))}
-          </span>
-          Analizando…
-        </div>
-      )}
-      {state === 'error' && <p className="text-red-400">⚠️ {text}</p>}
-      {state === 'done' && (
-        <div className="space-y-1.5">
-          {text.split(/\n+/).filter(Boolean).map((para, i) => (
-            <p key={i} className="leading-relaxed text-gray-200">{para}</p>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
 export default function TargetTable({ jobId, onTargetClick }) {
   const [sortBy, setSortBy] = React.useState('score_mean')
-  const [openInterpret, setOpenInterpret] = React.useState(null) // cluster_id | null
   const [copiedId, setCopiedId] = React.useState(null)
 
   const copyCoords = (e, p, id) => {
@@ -163,9 +116,9 @@ export default function TargetTable({ jobId, onTargetClick }) {
           const p = f.properties
           const badge = dominantIndex(p)
           return (
-            <div key={i} className="border-b border-gray-800">
             <div
-              className="px-4 py-3 hover:bg-gray-800 cursor-pointer"
+              key={i}
+              className="px-4 py-3 border-b border-gray-800 hover:bg-gray-800 cursor-pointer"
               onClick={() => onTargetClick?.(p.lon, p.lat)}
             >
               <div className="flex justify-between items-center">
@@ -227,34 +180,14 @@ export default function TargetTable({ jobId, onTargetClick }) {
                   ))}
                 </div>
               )}
-              {/* Interpret button */}
-              <button
-                className="mt-2 w-full text-xs bg-gray-700 hover:bg-gray-600 text-gray-300 rounded-lg py-1.5 flex items-center justify-center gap-1.5 transition"
-                onClick={e => {
-                  e.stopPropagation()
-                  const cid = p.cluster_id ?? p.rank
-                  setOpenInterpret(openInterpret === cid ? null : cid)
-                }}
-              >
-                🤖 {openInterpret === (p.cluster_id ?? p.rank) ? 'Ocultar interpretación' : 'Interpretar con IA'}
-              </button>
             </div>
-            {/* Interpretation card */}
-            {openInterpret === (p.cluster_id ?? p.rank) && (
-              <InterpretCard
-                jobId={jobId}
-                clusterId={p.cluster_id ?? p.rank}
-                onClose={() => setOpenInterpret(null)}
-              />
-            )}
-          </div>
           )
         })}
       </div>
       <div className="p-3 border-t border-gray-800 space-y-2">
         <DownloadBtn jobId={jobId} fmt="excel" filename="excel.zip" label="⬇ Excel" />
         <DownloadBtn jobId={jobId} fmt="qgis" filename="qgis.zip" label="⬇ Proyecto QGIS" />
-        <DownloadBtn jobId={jobId} fmt="report.pdf" filename="report.pdf" label="⬇ Reporte PDF" mime="application/pdf" blue />
+        <DownloadBtn jobId={jobId} fmt="report.pdf" filename="report.pdf" label="⬇ Reporte PDF" blue />
       </div>
     </div>
   )
