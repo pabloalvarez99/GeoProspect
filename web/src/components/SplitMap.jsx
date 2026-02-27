@@ -2,6 +2,21 @@ import { useEffect, useRef } from 'react'
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 
+const LAYER_LABELS = {
+  prospectivity:     'Prospectividad',
+  ndvi:              'NDVI',
+  iron_oxide:        'Óxido de Hierro',
+  clay_mineral:      'Arcilla',
+  hillshade:         'Relieve',
+  structural_density:'Dens. Estructural',
+}
+
+function tileUrl(jobId, layer) {
+  const token = localStorage.getItem('gp_token')
+  const base = import.meta.env.VITE_API_URL ?? ''
+  return `${base}/api/tiles/${jobId}/${layer}/{z}/{x}/{y}.png?token=${token}`
+}
+
 function SinglePane({ jobId, layer, label }) {
   const ref = useRef(null)
 
@@ -27,7 +42,7 @@ function SinglePane({ jobId, layer, label }) {
     map.on('load', () => {
       map.addSource('raster', {
         type: 'raster',
-        tiles: [`/api/tiles/${jobId}/${layer}/{z}/{x}/{y}.png`],
+        tiles: [tileUrl(jobId, layer)],
         tileSize: 256,
       })
       map.addLayer({
@@ -45,7 +60,7 @@ function SinglePane({ jobId, layer, label }) {
     <div className="relative w-full h-full">
       <div ref={ref} className="w-full h-full" />
       <div className="absolute top-2 left-2 bg-gray-900/80 text-xs px-2 py-1 rounded text-emerald-300">
-        {label}
+        {label} — {LAYER_LABELS[layer] ?? layer}
       </div>
     </div>
   )
@@ -55,10 +70,10 @@ export default function SplitMap({ jobId1, jobId2, layer1, layer2 }) {
   return (
     <div className="flex flex-1 overflow-hidden">
       <div className="flex-1 relative border-r-2 border-emerald-500">
-        <SinglePane jobId={jobId1} layer={layer1} label={`Job A — ${layer1}`} />
+        <SinglePane jobId={jobId1} layer={layer1} label="A" />
       </div>
       <div className="flex-1 relative">
-        <SinglePane jobId={jobId2} layer={layer2} label={`Job B — ${layer2}`} />
+        <SinglePane jobId={jobId2} layer={layer2} label="B" />
       </div>
     </div>
   )
