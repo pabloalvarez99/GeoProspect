@@ -20,6 +20,7 @@ from geoprospect.config.schema import AppConfig
 from geoprospect.core.orchestrator import Orchestrator
 from geoprospect.ingestion.aws_sentinel import Sentinel2Downloader
 from geoprospect.ingestion.dem_fetcher import DEMFetcher
+import rasterio
 from geoprospect.preprocessing.band_stack import stack_bands
 from geoprospect.spectral_indices.index_stage import SpectralIndexStage
 from geoprospect.structural_analysis.structural_stage import StructuralAnalysisStage
@@ -31,7 +32,6 @@ logger = logging.getLogger(__name__)
 
 def _build_overviews(out_dir: Path) -> None:
     """Add overview pyramids to all output GeoTIFFs so rio-tiler serves tiles efficiently."""
-    import rasterio
     from rasterio.enums import Resampling as Rs
     tifs = list(out_dir.rglob("*.tif"))
     for tif in tifs:
