@@ -109,10 +109,17 @@ export default function Results() {
   return (
     <div className="min-h-screen flex flex-col">
       <header className="flex items-center justify-between p-4 bg-gray-900 border-b border-gray-800">
-        <div className="flex items-center gap-3">
-          <button onClick={() => nav('/dashboard')} className="text-gray-400 hover:text-white">← Panel</button>
-          <h1 className="font-bold">{job.name}</h1>
-          <span className={`text-xs px-2 py-0.5 rounded-full text-white ${
+        <div className="flex items-center gap-3 min-w-0">
+          <button onClick={() => nav('/dashboard')} className="text-gray-400 hover:text-white shrink-0">← Panel</button>
+          <div className="min-w-0">
+            <h1 className="font-bold truncate">{job.name}</h1>
+            {(job.tile || job.date) && (
+              <p className="text-xs text-gray-500 font-mono mt-0.5">
+                {[job.tile, job.date].filter(Boolean).join(' · ')}
+              </p>
+            )}
+          </div>
+          <span className={`text-xs px-2 py-0.5 rounded-full text-white shrink-0 ${
             job.status === 'complete' ? 'bg-emerald-600' :
             job.status === 'failed' ? 'bg-red-600' :
             'bg-yellow-600'
