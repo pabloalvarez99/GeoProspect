@@ -49,8 +49,8 @@ const FALLBACK = {
   min_area_ha: 1.0,
 }
 
-/** Small read-only map showing the current AOI bbox as a green rectangle. */
-function AoiBboxMap({ bbox }) {
+/** Map showing the current AOI bbox. Pan/zoom freely; click "Capturar vista" to set bbox from view. */
+function AoiBboxMap({ bbox, onBboxChange }) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
 
@@ -73,7 +73,7 @@ function AoiBboxMap({ bbox }) {
       },
       center: [-70.7, -30.5],
       zoom: 5,
-      interactive: false,
+      interactive: true,
       attributionControl: false,
     })
     map.on('load', () => {
@@ -110,7 +110,30 @@ function AoiBboxMap({ bbox }) {
     if (map.loaded()) apply(); else map.once('load', apply)
   }, [bbox])
 
-  return <div ref={containerRef} className="w-full h-44 rounded-lg overflow-hidden mt-2 border border-gray-700" />
+  function captureView() {
+    const b = mapRef.current?.getBounds()
+    if (b && onBboxChange) {
+      onBboxChange([
+        +b.getWest().toFixed(4), +b.getSouth().toFixed(4),
+        +b.getEast().toFixed(4), +b.getNorth().toFixed(4),
+      ])
+    }
+  }
+
+  return (
+    <div className="relative mt-2">
+      <div ref={containerRef} className="w-full h-44 rounded-lg overflow-hidden border border-gray-700" />
+      {onBboxChange && (
+        <button
+          type="button"
+          onClick={captureView}
+          className="absolute bottom-2 right-2 bg-gray-900/85 text-emerald-400 text-xs px-2 py-1 rounded border border-emerald-700 hover:bg-gray-800 backdrop-blur-sm"
+        >
+          Capturar vista
+        </button>
+      )}
+    </div>
+  )
 }
 
 function WeightsStep({ form, mineral, onPreset, onWeightChange, onNdviChange, onTopNChange }) {
@@ -245,7 +268,10 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
               ))}
             </div>
           </label>
-          <AoiBboxMap bbox={form.bbox} />
+          <AoiBboxMap
+            bbox={form.bbox}
+            onBboxChange={bbox => setForm(f => ({ ...f, bbox }))}
+          />
         </div>
       ),
     },
