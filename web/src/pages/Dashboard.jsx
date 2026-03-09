@@ -12,7 +12,12 @@ export default function Dashboard() {
   const { data: jobs = [], isLoading, refetch } = useQuery({
     queryKey: ['jobs'],
     queryFn: fetchJobs,
-    refetchInterval: 5000,
+    // Only poll while there are active jobs — saves battery on mobile
+    refetchInterval: (query) => {
+      const data = query.state.data ?? []
+      const hasActive = data.some(j => !['complete', 'failed'].includes(j.status))
+      return hasActive ? 5000 : false
+    },
   })
 
   const stats = {
