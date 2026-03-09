@@ -97,7 +97,7 @@ export default function TargetTable({ jobId, onTargetClick }) {
   })
 
   return (
-    <div className="w-72 bg-gray-900 border-l border-gray-800 flex flex-col">
+    <div className="w-full sm:w-72 bg-gray-900 border-l border-gray-800 flex flex-col">
       <div className="p-4 border-b border-gray-800">
         <h3 className="font-semibold text-sm">Objetivos de Exploración</h3>
         <p className="text-xs text-gray-400 mt-1">{features.length} zonas identificadas</p>

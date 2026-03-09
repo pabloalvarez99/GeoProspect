@@ -55,14 +55,14 @@ export default function Dashboard() {
       <div className="flex-1 p-6 max-w-3xl mx-auto w-full">
         {/* Stats bar */}
         {jobs.length > 0 && (
-          <div className="grid grid-cols-4 gap-3 mb-6">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
             {[
               { label: 'Total', value: stats.total, cls: 'text-gray-300' },
               { label: 'Completados', value: stats.complete, cls: 'text-emerald-400' },
               { label: 'En proceso', value: stats.running, cls: 'text-yellow-400' },
               { label: 'Fallidos', value: stats.failed, cls: 'text-red-400' },
             ].map(s => (
-              <div key={s.label} className="bg-gray-900 border border-gray-800 rounded-xl p-3 text-center">
+              <div key={s.label} className="bg-gray-900 border border-gray-800 rounded-xl p-3 text-center min-w-[120px]">
                 <p className={`text-2xl font-bold ${s.cls}`}>{s.value}</p>
                 <p className="text-xs text-gray-600 mt-0.5">{s.label}</p>
               </div>
@@ -87,7 +87,7 @@ export default function Dashboard() {
             </button>
           </div>
         ) : (
-          <div className="grid gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {sorted.map(job => <JobCard key={job.id} job={job} />)}
           </div>
         )}

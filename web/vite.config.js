@@ -4,11 +4,12 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig(({ mode }) => {
   const isElectron = mode === 'electron'
+  const isAndroid = mode === 'android'
 
   return {
     plugins: [react(), tailwindcss()],
-    // Electron loads files from file:// so paths must be relative
-    base: isElectron ? './' : '/',
+    // Electron loads files from file:// and Capacitor Android uses relative paths
+    base: (isElectron || isAndroid) ? './' : '/',
     server: {
       proxy: {
         '/api': 'http://localhost:8000',

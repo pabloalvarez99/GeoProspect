@@ -73,6 +73,7 @@ export default function Results() {
   const { id } = useParams()
   const nav = useNavigate()
   const flyToRef = useRef(null)
+  const [mobileTab, setMobileTab] = useState('map')
 
   const { data: job, isLoading, isError, refetch } = useQuery({
     queryKey: ['job', id],
@@ -161,10 +162,44 @@ export default function Results() {
             <ProgressStream jobId={id} jobStatus={job.status} onComplete={refetch} />
           </div>
         ) : job.status === 'complete' ? (
-          <>
-            <MapViewer jobId={id} bbox={job.bbox} onMapReady={(fn) => { flyToRef.current = fn }} />
-            <TargetTable jobId={id} onTargetClick={(lon, lat) => flyToRef.current?.(lon, lat)} />
-          </>
+          <div className="flex flex-col flex-1 overflow-hidden">
+            {/* Mobile tab bar — hidden on sm+ */}
+            <div className="flex sm:hidden border-b border-gray-800 bg-gray-900 flex-shrink-0">
+              <button
+                onClick={() => setMobileTab('map')}
+                className={`flex-1 py-2 text-sm font-medium transition ${
+                  mobileTab === 'map'
+                    ? 'text-emerald-400 border-b-2 border-emerald-400'
+                    : 'text-gray-500 hover:text-gray-300'
+                }`}
+              >
+                🗺 Mapa
+              </button>
+              <button
+                onClick={() => setMobileTab('targets')}
+                className={`flex-1 py-2 text-sm font-medium transition ${
+                  mobileTab === 'targets'
+                    ? 'text-emerald-400 border-b-2 border-emerald-400'
+                    : 'text-gray-500 hover:text-gray-300'
+                }`}
+              >
+                📍 Objetivos
+              </button>
+            </div>
+
+            {/* Desktop: side-by-side. Mobile: show active tab only */}
+            <div className="flex flex-1 overflow-hidden">
+              <div className={`${mobileTab === 'map' ? 'flex' : 'hidden'} sm:flex flex-1 min-w-0`}>
+                <MapViewer jobId={id} bbox={job.bbox} onMapReady={(fn) => { flyToRef.current = fn }} />
+              </div>
+              <div className={`${mobileTab === 'targets' ? 'flex' : 'hidden'} sm:flex flex-col overflow-hidden`}>
+                <TargetTable jobId={id} onTargetClick={(lon, lat) => {
+                  flyToRef.current?.(lon, lat)
+                  setMobileTab('map')
+                }} />
+              </div>
+            </div>
+          </div>
         ) : (
           <FailedView
             error={job.error}
