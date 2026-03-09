@@ -5,6 +5,7 @@ import Dashboard from './pages/Dashboard'
 import Results from './pages/Results'
 import Compare from './pages/Compare'
 import ErrorBoundary from './components/ErrorBoundary'
+import { useAndroidBack } from './hooks/useAndroidBack'
 
 function ProtectedRoute({ children }) {
   const { token } = useAuth()
@@ -12,6 +13,8 @@ function ProtectedRoute({ children }) {
 }
 
 export default function App() {
+  useAndroidBack()
+
   return (
     <AuthProvider>
       <Routes>

@@ -27,12 +27,12 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-950">
+    <div className="min-h-screen flex items-center justify-center bg-gray-950 px-4">
       {/* Background subtle grid pattern */}
       <div className="absolute inset-0 opacity-5 pointer-events-none"
         style={{ backgroundImage: 'radial-gradient(circle, #34d399 1px, transparent 1px)', backgroundSize: '32px 32px' }} />
 
-      <form onSubmit={handleSubmit} className="relative bg-gray-900 border border-gray-800 p-8 rounded-2xl w-88 space-y-5 shadow-2xl" style={{ width: '22rem' }}>
+      <form onSubmit={handleSubmit} className="relative bg-gray-900 border border-gray-800 p-8 rounded-2xl w-full max-w-sm space-y-5 shadow-2xl">
         {/* Logo */}
         <div className="text-center mb-2">
           <div className="text-4xl mb-3">⛏</div>

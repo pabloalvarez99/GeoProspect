@@ -13,6 +13,7 @@ const config: CapacitorConfig = {
   android: {
     minSdkVersion: 24,
     targetSdkVersion: 34,
+    backgroundColor: '#030712',  // dark background prevents white flash on startup
   },
 }
 

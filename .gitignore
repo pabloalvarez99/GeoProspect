@@ -21,6 +21,13 @@ node_modules/
 dist-electron/
 *.log
 
+# Android build artifacts
+web/android/app/build/
+web/android/.gradle/
+web/android/app/.cxx/
+*.jks
+*.keystore
+
 # Local dev files
 sg.md
 bitacora.md

@@ -29,7 +29,7 @@ export default function Dashboard() {
   })
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col safe-area-top">
       {/* Header */}
       <header className="px-6 py-4 bg-gray-900 border-b border-gray-800 flex items-center justify-between">
         <div className="flex items-center gap-3">

@@ -111,8 +111,8 @@ export default function Results() {
   const isRunning = !['complete', 'failed'].includes(job.status)
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <header className="flex items-center justify-between p-4 bg-gray-900 border-b border-gray-800">
+    <div className="min-h-screen flex flex-col safe-area-top">
+      <header className="flex items-center justify-between px-3 py-3 bg-gray-900 border-b border-gray-800">
         <div className="flex items-center gap-3 min-w-0">
           <button onClick={() => nav('/dashboard')} className="text-gray-400 hover:text-white shrink-0">← Panel</button>
           <div className="min-w-0">
@@ -133,7 +133,7 @@ export default function Results() {
         </div>
         <div className="flex items-center gap-3">
           {quality && (
-            <div className="flex items-center gap-2 text-xs text-gray-400">
+            <div className="hidden sm:flex items-center gap-2 text-xs text-gray-400">
               {quality.cloud_coverage_pct != null && (
                 <span title="Cobertura de nubes estimada" className={`px-2 py-0.5 rounded ${
                   quality.cloud_coverage_pct > 30 ? 'bg-red-900/60 text-red-300' :
