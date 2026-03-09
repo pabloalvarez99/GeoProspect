@@ -15,9 +15,10 @@ export async function downloadFile(url, filename, token) {
   const headers = authToken ? { Authorization: `Bearer ${authToken}` } : {}
 
   if (!Capacitor.isNativePlatform()) {
-    // Web / Electron: standard anchor click download
+    // Web / Electron: anchor click with ?token= so the browser request carries auth
+    const sep = url.includes('?') ? '&' : '?'
     const a = document.createElement('a')
-    a.href = url
+    a.href = authToken ? `${url}${sep}token=${encodeURIComponent(authToken)}` : url
     a.download = filename
     document.body.appendChild(a)
     a.click()

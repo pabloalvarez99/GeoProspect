@@ -246,10 +246,10 @@ def get_targets(
 
 
 @router.get("/api/jobs/{job_id}/download/report.pdf")
-def download_pdf(
+async def download_pdf(
     job_id: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user_sse),
 ):
     """Stream the executive PDF report."""
     job = db.get(Job, job_id)
@@ -272,11 +272,11 @@ def download_pdf(
 
 
 @router.get("/api/jobs/{job_id}/download/{fmt}")
-def download_export(
+async def download_export(
     job_id: str,
     fmt: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user_sse),
 ):
     """Stream a ZIP of the requested export format directory."""
     job = db.get(Job, job_id)
