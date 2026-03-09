@@ -1,9 +1,9 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
 import { fetchJob, retryJob } from '../api/jobs'
-import { apiFetch } from '../api/client'
+import { apiFetch, API_BASE } from '../api/client'
+import { downloadFile } from '../utils/download'
 import ProgressStream from '../components/ProgressStream'
 import MapViewer from '../components/MapViewer'
 import TargetTable from '../components/TargetTable'
@@ -74,6 +74,8 @@ export default function Results() {
   const nav = useNavigate()
   const flyToRef = useRef(null)
   const [mobileTab, setMobileTab] = useState('map')
+
+  const [dlOpen, setDlOpen] = useState(false)
 
   const { data: job, isLoading, isError, refetch } = useQuery({
     queryKey: ['job', id],
@@ -149,9 +151,56 @@ export default function Results() {
             </div>
           )}
           {job.status === 'complete' && (
-            <button onClick={() => nav(`/compare/${id}/`)} className="text-sm text-emerald-400 hover:text-emerald-300">
-              Comparar →
-            </button>
+            <>
+              {/* Download dropdown */}
+              <div className="relative">
+                <button
+                  onClick={() => setDlOpen(v => !v)}
+                  className="text-sm bg-gray-800 hover:bg-gray-700 border border-gray-700 px-3 py-1.5 rounded-lg transition flex items-center gap-1"
+                  title="Descargar resultados"
+                >
+                  ↓ <span className="hidden sm:inline">Descargar</span>
+                </button>
+                {dlOpen && (
+                  <>
+                    {/* Backdrop */}
+                    <div className="fixed inset-0 z-10" onClick={() => setDlOpen(false)} />
+                    <div className="absolute right-0 top-full mt-1 z-20 bg-gray-900 border border-gray-700 rounded-xl shadow-xl min-w-[160px] py-1 text-sm">
+                      <button
+                        className="w-full text-left px-4 py-2 hover:bg-gray-800 transition flex items-center gap-2"
+                        onClick={() => {
+                          setDlOpen(false)
+                          downloadFile(`${API_BASE}/jobs/${id}/download/report.pdf`, `${job.name}_report.pdf`)
+                        }}
+                      >
+                        📄 Informe PDF
+                      </button>
+                      <button
+                        className="w-full text-left px-4 py-2 hover:bg-gray-800 transition flex items-center gap-2"
+                        onClick={() => {
+                          setDlOpen(false)
+                          downloadFile(`${API_BASE}/jobs/${id}/download/excel`, `${job.name}_targets.zip`)
+                        }}
+                      >
+                        📊 Excel (.zip)
+                      </button>
+                      <button
+                        className="w-full text-left px-4 py-2 hover:bg-gray-800 transition flex items-center gap-2"
+                        onClick={() => {
+                          setDlOpen(false)
+                          downloadFile(`${API_BASE}/jobs/${id}/download/qgis`, `${job.name}_qgis.zip`)
+                        }}
+                      >
+                        🗺 QGIS (.zip)
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+              <button onClick={() => nav(`/compare/${id}/`)} className="text-sm text-emerald-400 hover:text-emerald-300">
+                Comparar →
+              </button>
+            </>
           )}
         </div>
       </header>

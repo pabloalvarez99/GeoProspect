@@ -51,6 +51,7 @@ const LAYER_META = {
 
 export default function LayerPanel({ jobId, layers, activeLayer, opacity, onLayerChange, onOpacityChange }) {
   const [stats, setStats] = useState({})
+  const [collapsed, setCollapsed] = useState(true)
 
   useEffect(() => {
     if (!jobId) return
@@ -61,43 +62,55 @@ export default function LayerPanel({ jobId, layers, activeLayer, opacity, onLaye
   const layerStats = stats[activeLayer]
 
   return (
-    <div className="bg-gray-900/90 backdrop-blur rounded-xl p-3 w-52 shadow-xl">
-      <h3 className="text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wide">Capas</h3>
-      <div className="space-y-1">
-        {layers.map(layer => (
-          <button
-            key={layer}
-            onClick={() => onLayerChange(layer)}
-            className={`w-full text-left text-xs px-2 py-1.5 rounded ${
-              activeLayer === layer ? 'bg-emerald-700 text-white' : 'text-gray-300 hover:bg-gray-700'
-            }`}
-          >
-            {LAYER_LABELS[layer] || layer}
-          </button>
-        ))}
-      </div>
-
-      {/* Legend for active layer */}
-      {meta && (
-        <div className="mt-3 pt-3 border-t border-gray-700">
-          <p className="text-xs text-gray-400 mb-1">{meta.desc}</p>
-          <div style={{ background: meta.gradient }} className="h-2 rounded w-full" />
-          <div className="flex justify-between mt-0.5">
-            <span className="text-[10px] text-gray-500">
-              {layerStats ? layerStats.vmin.toFixed(3) : meta.low}
-            </span>
-            <span className="text-[10px] text-gray-500">
-              {layerStats ? layerStats.vmax.toFixed(3) : meta.high}
-            </span>
-          </div>
+    <div className="bg-gray-900/90 backdrop-blur rounded-xl p-3 w-auto sm:w-52 min-w-[160px] shadow-xl">
+      <button
+        onClick={() => setCollapsed(c => !c)}
+        className="sm:hidden flex items-center gap-1.5 text-xs text-gray-300 w-full mb-2"
+      >
+        <span className="text-gray-400">{collapsed ? '▶' : '▼'}</span>
+        <span className="font-semibold">Capas</span>
+        {collapsed && activeLayer && (
+          <span className="ml-auto text-emerald-400 text-[10px]">{LAYER_LABELS[activeLayer] || activeLayer}</span>
+        )}
+      </button>
+      <h3 className="hidden sm:block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wide">Capas</h3>
+      <div className={collapsed ? 'hidden sm:block' : 'block'}>
+        <div className="space-y-1">
+          {layers.map(layer => (
+            <button
+              key={layer}
+              onClick={() => onLayerChange(layer)}
+              className={`w-full text-left text-xs px-2 py-1.5 rounded ${
+                activeLayer === layer ? 'bg-emerald-700 text-white' : 'text-gray-300 hover:bg-gray-700'
+              }`}
+            >
+              {LAYER_LABELS[layer] || layer}
+            </button>
+          ))}
         </div>
-      )}
 
-      <div className="mt-3 pt-3 border-t border-gray-700">
-        <label className="text-xs text-gray-400">Opacidad: {Math.round(opacity * 100)}%</label>
-        <input type="range" min="0" max="1" step="0.05" value={opacity}
-          onChange={e => onOpacityChange(+e.target.value)}
-          className="w-full mt-1 accent-emerald-500" />
+        {/* Legend for active layer */}
+        {meta && (
+          <div className="mt-3 pt-3 border-t border-gray-700">
+            <p className="text-xs text-gray-400 mb-1">{meta.desc}</p>
+            <div style={{ background: meta.gradient }} className="h-2 rounded w-full" />
+            <div className="flex justify-between mt-0.5">
+              <span className="text-[10px] text-gray-500">
+                {layerStats ? layerStats.vmin.toFixed(3) : meta.low}
+              </span>
+              <span className="text-[10px] text-gray-500">
+                {layerStats ? layerStats.vmax.toFixed(3) : meta.high}
+              </span>
+            </div>
+          </div>
+        )}
+
+        <div className="mt-3 pt-3 border-t border-gray-700">
+          <label className="text-xs text-gray-400">Opacidad: {Math.round(opacity * 100)}%</label>
+          <input type="range" min="0" max="1" step="0.05" value={opacity}
+            onChange={e => onOpacityChange(+e.target.value)}
+            className="w-full mt-1 accent-emerald-500" />
+        </div>
       </div>
     </div>
   )

@@ -68,11 +68,11 @@ function SinglePane({ jobId, layer, label }) {
 
 export default function SplitMap({ jobId1, jobId2, layer1, layer2 }) {
   return (
-    <div className="flex flex-1 overflow-hidden">
-      <div className="flex-1 relative border-r-2 border-emerald-500">
+    <div className="flex flex-col sm:flex-row flex-1 overflow-hidden">
+      <div className="flex-1 relative border-b-2 sm:border-b-0 sm:border-r-2 border-emerald-500 min-h-[200px]">
         <SinglePane jobId={jobId1} layer={layer1} label="A" />
       </div>
-      <div className="flex-1 relative">
+      <div className="flex-1 relative min-h-[200px]">
         <SinglePane jobId={jobId2} layer={layer2} label="B" />
       </div>
     </div>
