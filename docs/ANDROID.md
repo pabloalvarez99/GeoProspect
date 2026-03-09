@@ -1,4 +1,7 @@
-# GeoProspect — Android APK
+# GeoProspect — Android APK (Uso Personal / Sideload)
+
+> **Nota:** Esta app es para uso personal por sideload directo — no requiere Play Store ni firma de release.
+> El APK debug funciona en cualquier Android con "Fuentes desconocidas" habilitado.
 
 ## Prerequisites
 
@@ -64,15 +67,24 @@ cd android
 
 ---
 
-## 4. Install on Device
+## 4. Instalar en el Dispositivo (Sideload)
 
-Enable **USB Debugging** on the Android device (Settings → Developer Options).
+### Opción A — USB (más rápido)
 
-```bash
-adb install web/android/app/build/outputs/apk/debug/app-debug.apk
-```
+1. Habilita **Depuración USB** en el teléfono: Ajustes → Opciones de desarrollador
+2. Conecta por USB
+3. ```bash
+   adb install web/android/app/build/outputs/apk/debug/app-debug.apk
+   ```
 
-Or drag-drop the APK onto an emulator.
+### Opción B — Compartir APK por WhatsApp/Drive/etc.
+
+1. Copia `web/android/app/build/outputs/apk/debug/app-debug.apk` al teléfono
+2. En el teléfono: habilita **"Instalar de fuentes desconocidas"** para el gestor de archivos
+   (Ajustes → Seguridad → Fuentes desconocidas, o por app en Android 8+)
+3. Abre el APK desde el gestor de archivos e instala
+
+> El APK debug funciona igual que el release para uso personal. No necesita firma adicional.
 
 ---
 
