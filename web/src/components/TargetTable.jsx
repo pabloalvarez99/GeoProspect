@@ -3,6 +3,13 @@ import { useQuery } from '@tanstack/react-query'
 import { fetchTargets } from '../api/jobs'
 import { API_BASE, authHeaders } from '../api/client'
 
+const INDEX_BARS = [
+  { key: 'iron_oxide',         abbr: 'Fe', cls: 'bg-orange-500' },
+  { key: 'clay_mineral',       abbr: 'Ar', cls: 'bg-yellow-500' },
+  { key: 'ndvi',               abbr: 'ND', cls: 'bg-green-500' },
+  { key: 'structural_density', abbr: 'Es', cls: 'bg-blue-500' },
+]
+
 const SORT_OPTIONS = [
   { value: 'score_mean',         label: 'Prospectividad' },
   { value: 'iron_oxide',         label: 'Óxido de Hierro' },
@@ -152,19 +159,9 @@ export default function TargetTable({ jobId, onTargetClick }) {
                   {copiedId === (p.cluster_id ?? p.rank) ? '✓' : '⎘'}
                 </button>
               </div>
-              {[
-                { key: 'iron_oxide',         abbr: 'Fe', cls: 'bg-orange-500' },
-                { key: 'clay_mineral',       abbr: 'Ar', cls: 'bg-yellow-500' },
-                { key: 'ndvi',               abbr: 'ND', cls: 'bg-green-500' },
-                { key: 'structural_density', abbr: 'Es', cls: 'bg-blue-500' },
-              ].filter(o => p[o.key] != null).length > 0 && (
+              {INDEX_BARS.filter(o => p[o.key] != null).length > 0 && (
                 <div className="mt-1.5 space-y-0.5">
-                  {[
-                    { key: 'iron_oxide',         abbr: 'Fe', cls: 'bg-orange-500' },
-                    { key: 'clay_mineral',       abbr: 'Ar', cls: 'bg-yellow-500' },
-                    { key: 'ndvi',               abbr: 'ND', cls: 'bg-green-500' },
-                    { key: 'structural_density', abbr: 'Es', cls: 'bg-blue-500' },
-                  ].filter(o => p[o.key] != null).map(o => (
+                  {INDEX_BARS.filter(o => p[o.key] != null).map(o => (
                     <div key={o.key} className="flex items-center gap-1">
                       <span className="text-gray-600 w-4 text-right" style={{ fontSize: '9px' }}>{o.abbr}</span>
                       <div className="flex-1 bg-gray-800 rounded-full h-1.5">
