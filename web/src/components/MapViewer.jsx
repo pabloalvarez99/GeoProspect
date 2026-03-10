@@ -35,6 +35,7 @@ const MapViewer = memo(function MapViewer({ jobId, bbox, compareMode = false, on
   const mapRef = useRef(null)
   const mapInstance = useRef(null)
   const dataBoundsRef = useRef(null)   // bounds of loaded targets for "Centrar" button
+  const opacityRef = useRef(0.8)       // always-current opacity for layer swaps
   const [layers, setLayers] = useState([])
   const [activeLayer, setActiveLayer] = useState('prospectivity')
   const [opacity, setOpacity] = useState(0.8)
@@ -179,15 +180,31 @@ const MapViewer = memo(function MapViewer({ jobId, bbox, compareMode = false, on
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobId, bbox?.join(',')])
 
-  // Swap raster tile source when active layer changes
+  // Swap raster layer when active layer changes — remove+re-add is more stable
+  // than setTiles() on Android WebView's WebGL renderer
   useEffect(() => {
     const map = mapInstance.current
     if (!map || !map.getSource('geo-raster')) return
-    map.getSource('geo-raster').setTiles([tileUrl(jobId, activeLayer)])
+    if (map.getLayer('geo-raster')) map.removeLayer('geo-raster')
+    map.removeSource('geo-raster')
+    map.addSource('geo-raster', {
+      type: 'raster',
+      tiles: [tileUrl(jobId, activeLayer)],
+      tileSize: 256,
+    })
+    // Insert below targets so they remain visible on top
+    const beforeId = map.getLayer('targets-fill') ? 'targets-fill' : undefined
+    map.addLayer({
+      id: 'geo-raster',
+      type: 'raster',
+      source: 'geo-raster',
+      paint: { 'raster-opacity': opacityRef.current },
+    }, beforeId)
   }, [activeLayer, jobId])
 
   // Update opacity without re-creating map
   useEffect(() => {
+    opacityRef.current = opacity
     const map = mapInstance.current
     if (!map || !map.getLayer('geo-raster')) return
     map.setPaintProperty('geo-raster', 'raster-opacity', opacity)
