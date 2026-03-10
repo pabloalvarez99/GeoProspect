@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { fetchJobs } from '../api/jobs'
 import { useAuth } from '../context/AuthContext'
 import JobCard from '../components/JobCard'
-import NewAnalysisWizard from '../components/NewAnalysisWizard'
 import Spinner from '../components/Spinner'
+
+// Lazy-load wizard — defers the 1 MB maplibre-gl chunk until "Nuevo Análisis" is clicked
+const NewAnalysisWizard = lazy(() => import('../components/NewAnalysisWizard'))
 
 export default function Dashboard() {
   const [showWizard, setShowWizard] = useState(false)
@@ -99,10 +101,12 @@ export default function Dashboard() {
       </div>
 
       {showWizard && (
-        <NewAnalysisWizard
-          onClose={() => setShowWizard(false)}
-          onCreated={() => { setShowWizard(false); refetch() }}
-        />
+        <Suspense fallback={null}>
+          <NewAnalysisWizard
+            onClose={() => setShowWizard(false)}
+            onCreated={() => { setShowWizard(false); refetch() }}
+          />
+        </Suspense>
       )}
     </div>
   )
