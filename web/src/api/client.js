@@ -12,10 +12,15 @@ export function authHeaders() {
 }
 
 export async function apiFetch(path, options = {}) {
-  const res = await fetch(`${BASE}${path}`, {
-    ...options,
-    headers: { 'Content-Type': 'application/json', ...authHeaders(), ...options.headers },
-  })
+  let res
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      ...options,
+      headers: { 'Content-Type': 'application/json', ...authHeaders(), ...options.headers },
+    })
+  } catch {
+    throw new Error('Sin conexión — verifica tu red e intenta nuevamente')
+  }
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: res.statusText }))
     const detail = err.detail
