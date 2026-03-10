@@ -1,0 +1,8 @@
+# Exclude frontend and Android build artifacts from Railway uploads
+web/
+*.jks
+*.keystore
+console history/
+tasks/
+docs/
+tests/
