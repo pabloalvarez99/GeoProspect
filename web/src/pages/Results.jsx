@@ -89,8 +89,10 @@ export default function Results() {
     queryKey: ['job', id],
     queryFn: () => fetchJob(id),
     retry: false,
-    refetchInterval: (data) =>
-      data?.status === 'complete' || data?.status === 'failed' ? false : 3000,
+    refetchInterval: (query) => {
+      const s = query.state.data?.status
+      return s === 'complete' || s === 'failed' ? false : 3000
+    },
   })
 
   const { data: quality } = useQuery({

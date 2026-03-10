@@ -82,7 +82,7 @@ export default function TargetTable({ jobId, onTargetClick }) {
     navigator.clipboard.writeText(text).then(() => {
       setCopiedId(id)
       setTimeout(() => setCopiedId(null), 1500)
-    })
+    }).catch(() => {})
   }
 
   const { data } = useQuery({

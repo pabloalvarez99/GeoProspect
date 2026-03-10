@@ -26,7 +26,6 @@ export default function Compare() {
   })
 
   const otherJobs = jobs.filter(j => j.status === 'complete' && j.id !== id1)
-  const activeId2 = selectedId2
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -66,8 +65,8 @@ export default function Compare() {
         <div className="w-4" />
       </header>
 
-      {activeId2
-        ? <SplitMap jobId1={id1} jobId2={activeId2} layer1={layer1} layer2={layer2} />
+      {selectedId2
+        ? <SplitMap jobId1={id1} jobId2={selectedId2} layer1={layer1} layer2={layer2} />
         : (
           <div className="flex-1 flex items-center justify-center text-gray-400 text-sm">
             {otherJobs.length === 0
