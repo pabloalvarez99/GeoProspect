@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { createJob, uploadJobPhoto } from '../api/jobs'
+import { createJob } from '../api/jobs'
 import { fetchConfig } from '../api/client'
 
 /** Shows UTM zone + lat band derived from bbox to help user find their MGRS tile. */
@@ -202,18 +202,9 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
   const [step, setStep] = useState(0)
   const [form, setForm] = useState(FALLBACK)
   const [sources, setSources] = useState(['sentinel2'])
-  const [photo, setPhoto] = useState(null)
-  const [photoPreview, setPhotoPreview] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [mineral, setMineral] = useState('')
-
-  function handlePhotoChange(e) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    setPhoto(file)
-    setPhotoPreview(URL.createObjectURL(file))
-  }
 
   function toggleSource(id) {
     setSources(prev =>
@@ -265,10 +256,7 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
     setLoading(true)
     setError('')
     try {
-      const job = await createJob({ ...form, data_sources: sources })
-      if (photo && job?.id) {
-        try { await uploadJobPhoto(job.id, photo) } catch { /* non-fatal */ }
-      }
+      await createJob({ ...form, data_sources: sources })
       onCreated()
     } catch (e) {
       setError(e.message)
@@ -287,29 +275,6 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
             <input className="w-full bg-gray-800 rounded px-3 py-2 text-sm mt-1"
               value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
           </label>
-          <div>
-            <span className="text-sm text-gray-400">Foto de referencia (opcional)</span>
-            <div className="mt-1 flex items-center gap-2">
-              <label className="flex-1 flex items-center justify-center gap-2 bg-gray-800 hover:bg-gray-700 border border-dashed border-gray-600 rounded-lg px-3 py-2 cursor-pointer text-sm text-gray-400 transition">
-                <span>📷</span> Cámara / Galería
-                <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhotoChange} />
-              </label>
-              <label className="flex items-center justify-center gap-2 bg-gray-800 hover:bg-gray-700 border border-dashed border-gray-600 rounded-lg px-3 py-2 cursor-pointer text-sm text-gray-400 transition">
-                <span>🖼</span> Archivo
-                <input type="file" accept="image/*" className="hidden" onChange={handlePhotoChange} />
-              </label>
-            </div>
-            {photoPreview && (
-              <div className="relative mt-2">
-                <img src={photoPreview} alt="preview" className="w-full h-32 object-cover rounded-lg border border-gray-700" />
-                <button
-                  type="button"
-                  onClick={() => { setPhoto(null); setPhotoPreview(null) }}
-                  className="absolute top-1 right-1 bg-gray-900/80 text-gray-400 hover:text-red-400 rounded-full w-6 h-6 flex items-center justify-center text-xs"
-                >✕</button>
-              </div>
-            )}
-          </div>
           <label className="block">
             <span className="text-sm text-gray-400">Área de interés [lon_min, lat_min, lon_max, lat_max]</span>
             <div className="grid grid-cols-2 gap-2 mt-1">

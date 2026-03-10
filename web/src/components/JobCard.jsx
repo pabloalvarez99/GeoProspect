@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { deleteJob, jobImageUrl } from '../api/jobs'
+import { deleteJob } from '../api/jobs'
 
 const STATUS_COLOR = {
   pending:       'bg-gray-500',
@@ -32,7 +32,6 @@ export default function JobCard({ job }) {
   const nav = useNavigate()
   const qc = useQueryClient()
   const [confirm, setConfirm] = useState(false)
-  const [imgVisible, setImgVisible] = useState(true)
 
   const { mutate: remove, isPending } = useMutation({
     mutationFn: () => deleteJob(job.id),
@@ -42,17 +41,9 @@ export default function JobCard({ job }) {
   return (
     <div
       onClick={() => nav(`/results/${job.id}`)}
-      className={`bg-gray-900 rounded-xl overflow-hidden cursor-pointer hover:bg-gray-800 transition border border-gray-800 ${job.status === 'complete' ? '' : 'opacity-80'}`}
+      className={`bg-gray-900 rounded-xl p-4 cursor-pointer hover:bg-gray-800 transition border border-gray-800 ${job.status === 'complete' ? '' : 'opacity-80'}`}
     >
-      {imgVisible && (
-        <img
-          src={jobImageUrl(job.id)}
-          alt=""
-          onError={() => setImgVisible(false)}
-          className="w-full h-28 object-cover"
-        />
-      )}
-      <div className="flex items-center justify-between mb-2 px-4 pt-4">
+      <div className="flex items-center justify-between mb-2">
         <h3 className="font-semibold truncate mr-2">{job.name}</h3>
         <div className="flex items-center gap-2 flex-shrink-0">
           <span className={`text-xs px-2 py-0.5 rounded-full text-white ${STATUS_COLOR[job.status] || 'bg-gray-500'}`}>
@@ -79,7 +70,7 @@ export default function JobCard({ job }) {
           )}
         </div>
       </div>
-      <div className="flex items-center gap-2 mt-1 flex-wrap px-4 pb-4">
+      <div className="flex items-center gap-2 mt-1 flex-wrap">
         <p className="text-gray-400 text-xs">{new Date(job.created_at).toLocaleDateString()}</p>
         {job.tile && (
           <span className="text-gray-500 text-xs font-mono">{job.tile}</span>
@@ -94,7 +85,7 @@ export default function JobCard({ job }) {
         )}
       </div>
       {job.error && job.error !== 'Cancelled by user' && (
-        <p className="text-red-400 text-xs mt-1 truncate px-4 pb-3" title={job.error}>{job.error}</p>
+        <p className="text-red-400 text-xs mt-1 truncate" title={job.error}>{job.error}</p>
       )}
     </div>
   )
