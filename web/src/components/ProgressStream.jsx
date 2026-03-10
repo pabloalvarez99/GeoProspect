@@ -33,6 +33,7 @@ export default function ProgressStream({ jobId, jobStatus, onComplete }) {
     let es = null
     let retryTimeout = null
     let closed = false
+    let retryDelay = 3000
 
     const connect = () => {
       if (closed) return
@@ -40,6 +41,7 @@ export default function ProgressStream({ jobId, jobStatus, onComplete }) {
       es = new EventSource(`${API_BASE}/jobs/${jobId}/progress?token=${token}`)
 
       es.onmessage = (e) => {
+        retryDelay = 3000  // reset backoff on successful message
         const data = JSON.parse(e.data)
         if (data.stage === 'pipeline' && data.status === 'queued') {
           setQueued(true)
@@ -56,7 +58,10 @@ export default function ProgressStream({ jobId, jobStatus, onComplete }) {
       }
       es.onerror = () => {
         es.close()
-        if (!closed) retryTimeout = setTimeout(connect, 3000)
+        if (!closed) {
+          retryTimeout = setTimeout(connect, retryDelay)
+          retryDelay = Math.min(retryDelay * 2, 60000)  // exponential backoff, max 60s
+        }
       }
     }
 
