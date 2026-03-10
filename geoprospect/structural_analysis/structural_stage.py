@@ -14,6 +14,7 @@ from geoprospect.core.base import BaseProcessor, StageResult
 from geoprospect.structural_analysis.hillshade import compute_multidirectional_hillshade
 from geoprospect.structural_analysis.lineament import detect_lineaments_array
 from geoprospect.structural_analysis.density import compute_lineament_density
+from geoprospect.structural_analysis.sar_structural import sar_to_structural_density, fuse_density_rasters
 
 logger = logging.getLogger(__name__)
 
@@ -26,11 +27,12 @@ class StructuralAnalysisStage(BaseProcessor):
 
     stage_name = "structural_analysis"
 
-    def __init__(self, output_dir: Path, dem_path: Path, config, bbox=None) -> None:
+    def __init__(self, output_dir: Path, dem_path: Path, config, bbox=None, sar_paths: dict | None = None) -> None:
         super().__init__(output_dir)
         self.dem_path = dem_path
         self.config = config  # StructuralConfig
         self.bbox = bbox  # (lon_min, lat_min, lon_max, lat_max) in WGS84
+        self.sar_paths = sar_paths  # {"VV": Path, "VH": Path} or None
 
     def expected_outputs(self) -> list[Path]:
         return [
@@ -119,9 +121,24 @@ class StructuralAnalysisStage(BaseProcessor):
         density = compute_lineament_density(edges, bandwidth_px=bandwidth_px)
         del edges; gc.collect()  # free edge mask before density write
 
-        density_path = self.output_dir / "structural_density.tif"
-        with rasterio.open(density_path, "w", **profile) as dst:
+        dem_density_path = self.output_dir / "structural_density_dem.tif"
+        with rasterio.open(dem_density_path, "w", **profile) as dst:
             dst.write(density, 1)
+
+        # Optionally fuse with SAR-derived structural density
+        if self.sar_paths and "VV" in self.sar_paths and "VH" in self.sar_paths:
+            sar_density_path = self.output_dir / "structural_density_sar.tif"
+            sar_to_structural_density(
+                self.sar_paths["VV"],
+                self.sar_paths["VH"],
+                sar_density_path,
+            )
+            density_path = self.output_dir / "structural_density.tif"
+            fuse_density_rasters(dem_density_path, sar_density_path, density_path)
+            logger.info("SAR + DEM structural density fused")
+        else:
+            density_path = self.output_dir / "structural_density.tif"
+            dem_density_path.rename(density_path)
 
         logger.info("Structural analysis complete")
         return StageResult(

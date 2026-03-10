@@ -78,6 +78,7 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db, cancel: "threadin
     prog.push(job.id, "downloading", "running")
 
     cfg_dict = json.loads(config_json)
+    data_sources = set(cfg_dict.get("data_sources", ["sentinel2"]))
     data_dir_path = Path(data_dir)
     cfg_dict["export"]["output_dir"] = str(data_dir_path / "outputs")
     cfg = AppConfig.model_validate(cfg_dict)
@@ -102,6 +103,26 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db, cancel: "threadin
         else:
             dem_fetcher = DEMFetcher(output_dir=raw_dir)
         dem_fetcher.download_for_bbox(list(cfg.aoi.bbox))
+
+    # --- Sentinel-1 SAR (optional) ---
+    sar_paths = None
+    if "sentinel1" in data_sources:
+        from geoprospect.ingestion.sentinel1_fetcher import Sentinel1Fetcher
+        sar_paths = Sentinel1Fetcher(raw_dir / "sentinel1").download_for_bbox(
+            list(cfg.aoi.bbox) if cfg.aoi.bbox else [], cfg.sentinel2.date
+        )
+        if sar_paths:
+            logger.info("Sentinel-1 SAR bands: %s", list(sar_paths.keys()))
+
+    # --- ASTER (optional) ---
+    aster_files = []
+    if "aster" in data_sources:
+        from geoprospect.ingestion.aster_fetcher import AsterFetcher
+        aster_files = AsterFetcher(raw_dir / "aster").download_for_bbox(
+            list(cfg.aoi.bbox) if cfg.aoi.bbox else [], cfg.sentinel2.date
+        )
+        if aster_files:
+            logger.info("ASTER files downloaded: %d", len(aster_files))
 
     _check_cancel(cancel, job.id)
     _set_status(job.id, JobStatus.PREPROCESSING)
@@ -150,6 +171,7 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db, cancel: "threadin
             dem_path=dem_files[0],
             config=cfg.structural,
             bbox=bbox,
+            sar_paths=sar_paths,
         ))
     prog.push(job.id, "structural", "complete")
     gc.collect()  # release structural arrays before prospectivity
