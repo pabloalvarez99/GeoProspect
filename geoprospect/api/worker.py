@@ -6,7 +6,7 @@ import logging
 import os
 import threading
 import traceback
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 # Limit GDAL block cache to 64 MB so it doesn't consume most of Railway's 512 MB
@@ -60,7 +60,7 @@ def _set_status(job_id: str, status: JobStatus, error: str | None = None) -> Non
             job.status = status
             job.error = error
             if status in (JobStatus.COMPLETE, JobStatus.FAILED):
-                job.completed_at = datetime.utcnow()
+                job.completed_at = datetime.now(timezone.utc)
             db.commit()
     finally:
         db.close()
@@ -304,7 +304,7 @@ def run_job(job_id: str, config_json: str, data_dir: str, cancel: "threading.Eve
         try:
             _run_stages(job, config_json, data_dir, db, cancel)
             job.status = JobStatus.COMPLETE
-            job.completed_at = datetime.utcnow()
+            job.completed_at = datetime.now(timezone.utc)
         except InterruptedError:
             logger.info(f"Job {job_id} cancelled")
             job.status = JobStatus.FAILED

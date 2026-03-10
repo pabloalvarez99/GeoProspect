@@ -66,12 +66,12 @@ def _schedule_cleanup() -> None:
     """Delete jobs older than JOB_MAX_AGE_DAYS (default 30) in a background thread."""
     import threading
     import shutil
-    from datetime import datetime, timedelta
+    from datetime import datetime, timedelta, timezone
     from geoprospect.api.database import SessionLocal
     from geoprospect.api.models import Job
 
     max_age_days = int(os.getenv("JOB_MAX_AGE_DAYS", "30"))
-    cutoff = datetime.utcnow() - timedelta(days=max_age_days)
+    cutoff = datetime.now(timezone.utc) - timedelta(days=max_age_days)
 
     def _run():
         try:

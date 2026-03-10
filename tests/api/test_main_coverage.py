@@ -92,13 +92,13 @@ def test_schedule_cleanup_no_old_jobs(tmp_path):
 def test_schedule_cleanup_deletes_old_jobs(tmp_path):
     """Cleanup deletes jobs older than max_age_days (lines 73-79)."""
     from geoprospect.api.models import Job
-    from datetime import datetime, timedelta
+    from datetime import datetime, timedelta, timezone
 
     Session = _make_session_factory(tmp_path, "old.db")
 
     with Session() as s:
         old_job = Job(name="old", config="{}", data_dir=str(tmp_path / "old_data"))
-        old_job.created_at = datetime.utcnow() - timedelta(days=40)
+        old_job.created_at = datetime.now(timezone.utc) - timedelta(days=40)
         s.add(old_job)
         s.commit()
 

@@ -237,11 +237,16 @@ def get_targets(
     if not gpkg.exists():
         raise HTTPException(status_code=404, detail="targets.gpkg not yet computed")
     gdf = gpd.read_file(gpkg)
-    # Reproject to WGS84 so GeoJSON geometry is in lon/lat (required by spec)
+    # Compute centroid in native CRS, then reproject to WGS84 for correct lon/lat
+    centroids = gdf.geometry.centroid
     if gdf.crs and gdf.crs.to_epsg() != 4326:
+        centroids_wgs84 = gpd.GeoSeries(centroids, crs=gdf.crs).to_crs(epsg=4326)
+        gdf["lon"] = centroids_wgs84.x
+        gdf["lat"] = centroids_wgs84.y
         gdf = gdf.to_crs(epsg=4326)
-    gdf["lon"] = gdf.geometry.centroid.x
-    gdf["lat"] = gdf.geometry.centroid.y
+    else:
+        gdf["lon"] = centroids.x
+        gdf["lat"] = centroids.y
     return Response(content=gdf.to_json(), media_type="application/json")
 
 
