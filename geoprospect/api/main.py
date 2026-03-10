@@ -87,6 +87,11 @@ def _schedule_cleanup() -> None:
     threading.Thread(target=_run, daemon=True).start()
 
 
+@app.get("/api/cors-check")
+def cors_check():
+    return {"allowed_origins": _origins, "raw_env": os.getenv("ALLOWED_ORIGINS", "NOT_SET")}
+
+
 @app.get("/api/health")
 @app.head("/api/health")
 def health():
