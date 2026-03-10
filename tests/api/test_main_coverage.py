@@ -19,11 +19,11 @@ def _make_session_factory(tmp_path, name="test.db"):
 
 
 # ---------------------------------------------------------------------------
-# create_tables (lines 41-55)
+# _startup (lines 41-55)
 # ---------------------------------------------------------------------------
 
-def test_create_tables_seeds_admin_when_no_users(tmp_path):
-    """create_tables seeds admin user when DB is empty (lines 41-55)."""
+def test__startup_seeds_admin_when_no_users(tmp_path):
+    """_startup seeds admin user when DB is empty (lines 41-55)."""
     from geoprospect.api.models import User
     import geoprospect.api.main as main_mod
 
@@ -32,15 +32,15 @@ def test_create_tables_seeds_admin_when_no_users(tmp_path):
     with patch.object(main_mod, "_schedule_cleanup"), \
          patch.object(main_mod, "engine", Session.kw["bind"]), \
          patch("geoprospect.api.database.SessionLocal", Session):
-        main_mod.create_tables()
+        main_mod._startup()
 
     with Session() as s:
         users = s.query(User).all()
     assert len(users) >= 1
 
 
-def test_create_tables_skips_seed_when_users_exist(tmp_path):
-    """create_tables does not duplicate admin when user already exists (line 51)."""
+def test__startup_skips_seed_when_users_exist(tmp_path):
+    """_startup does not duplicate admin when user already exists (line 51)."""
     from geoprospect.api.models import User
     from geoprospect.api.auth import hash_password
     import geoprospect.api.main as main_mod
@@ -54,7 +54,7 @@ def test_create_tables_skips_seed_when_users_exist(tmp_path):
     with patch.object(main_mod, "_schedule_cleanup"), \
          patch.object(main_mod, "engine", Session.kw["bind"]), \
          patch("geoprospect.api.database.SessionLocal", Session):
-        main_mod.create_tables()
+        main_mod._startup()
 
     with Session() as s:
         count = s.query(User).count()

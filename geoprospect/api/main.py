@@ -1,5 +1,6 @@
 import logging
 import os
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from geoprospect.api.database import engine, Base
@@ -7,7 +8,31 @@ import geoprospect.api.models  # noqa: F401 — registers models
 
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="GeoProspect API", version="0.1.0")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    _startup()
+    yield
+
+
+def _startup():
+    from geoprospect.api.database import SessionLocal
+    from geoprospect.api.models import User
+    from geoprospect.api.auth import hash_password
+
+    Base.metadata.create_all(bind=engine)
+
+    admin_user = os.getenv("ADMIN_USERNAME", "admin")
+    admin_pass = os.getenv("ADMIN_PASSWORD", "admin123")
+    with SessionLocal() as db:
+        if not db.query(User).first():
+            db.add(User(username=admin_user, hashed_password=hash_password(admin_pass)))
+            db.commit()
+
+    _schedule_cleanup()
+
+
+app = FastAPI(title="GeoProspect API", version="0.1.0", lifespan=lifespan)
 
 _origins_env = os.getenv("ALLOWED_ORIGINS", "")
 _origins = [o.strip() for o in _origins_env.split(",") if o.strip()] or ["*"]
@@ -42,24 +67,6 @@ app.include_router(layers_routes.router)
 app.include_router(config_routes.router)
 app.include_router(ai_routes.router)
 
-
-@app.on_event("startup")
-def create_tables():
-    from geoprospect.api.database import SessionLocal
-    from geoprospect.api.models import User
-    from geoprospect.api.auth import hash_password
-
-    Base.metadata.create_all(bind=engine)
-
-    # Seed default admin if no users exist (credentials from env or defaults)
-    admin_user = os.getenv("ADMIN_USERNAME", "admin")
-    admin_pass = os.getenv("ADMIN_PASSWORD", "admin123")
-    with SessionLocal() as db:
-        if not db.query(User).first():
-            db.add(User(username=admin_user, hashed_password=hash_password(admin_pass)))
-            db.commit()
-
-    _schedule_cleanup()
 
 
 def _schedule_cleanup() -> None:
