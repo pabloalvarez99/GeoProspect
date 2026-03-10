@@ -13,6 +13,8 @@ _origins_env = os.getenv("ALLOWED_ORIGINS", "")
 _origins = [o.strip() for o in _origins_env.split(",") if o.strip()] or ["*"]
 if _origins == ["*"]:
     logger.warning("ALLOWED_ORIGINS not set — CORS is open to all origins. Set it in production.")
+else:
+    logger.info("CORS allowed origins: %s", _origins)
 
 app.add_middleware(
     CORSMiddleware,
