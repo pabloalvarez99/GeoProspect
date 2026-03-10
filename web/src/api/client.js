@@ -34,8 +34,13 @@ export async function apiFetch(path, options = {}) {
 
 export async function login(username, password) {
   const body = new URLSearchParams({ username, password })
-  const res = await fetch(`${BASE}/auth/login`, { method: 'POST', body })
-  if (!res.ok) throw new Error('Invalid credentials')
+  let res
+  try {
+    res = await fetch(`${BASE}/auth/login`, { method: 'POST', body })
+  } catch {
+    throw new Error('Sin conexión — verifica tu red e intenta nuevamente')
+  }
+  if (!res.ok) throw new Error('Credenciales incorrectas')
   return res.json()
 }
 

@@ -1,7 +1,8 @@
 import React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { fetchTargets } from '../api/jobs'
-import { API_BASE, authHeaders } from '../api/client'
+import { API_BASE } from '../api/client'
+import { downloadFile } from '../utils/download'
 
 const INDEX_BARS = [
   { key: 'iron_oxide',         abbr: 'Fe', cls: 'bg-orange-500' },
@@ -50,14 +51,7 @@ function DownloadBtn({ jobId, fmt, filename, label, blue = false }) {
     e.stopPropagation()
     setState('loading')
     try {
-      const res = await fetch(`${API_BASE}/jobs/${jobId}/download/${fmt}`, { headers: authHeaders() })
-      if (!res.ok) { setState('error'); setTimeout(() => setState('idle'), 3000); return }
-      const blob = await res.blob()
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url; a.download = filename
-      document.body.appendChild(a); a.click(); document.body.removeChild(a)
-      URL.revokeObjectURL(url)
+      await downloadFile(`${API_BASE}/jobs/${jobId}/download/${fmt}`, filename)
       setState('idle')
     } catch {
       setState('error'); setTimeout(() => setState('idle'), 3000)
