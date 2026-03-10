@@ -104,15 +104,27 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db, cancel: "threadin
             dem_fetcher = DEMFetcher(output_dir=raw_dir)
         dem_fetcher.download_for_bbox(list(cfg.aoi.bbox))
 
-    # --- Sentinel-1 SAR (optional) ---
+    # --- SAR sources for structural analysis ---
+    # Priority: ALOS PALSAR-2 (L-band, deeper penetration) > Sentinel-1 (C-band)
     sar_paths = None
+
     if "sentinel1" in data_sources:
         from geoprospect.ingestion.sentinel1_fetcher import Sentinel1Fetcher
-        sar_paths = Sentinel1Fetcher(raw_dir / "sentinel1").download_for_bbox(
+        s1_paths = Sentinel1Fetcher(raw_dir / "sentinel1").download_for_bbox(
             list(cfg.aoi.bbox) if cfg.aoi.bbox else [], cfg.sentinel2.date
         )
-        if sar_paths:
-            logger.info("Sentinel-1 SAR bands: %s", list(sar_paths.keys()))
+        if s1_paths:
+            sar_paths = s1_paths
+            logger.info("Sentinel-1 SAR available: %s", list(s1_paths.keys()))
+
+    if "alos" in data_sources:
+        from geoprospect.ingestion.alos_fetcher import AlosFetcher
+        alos_paths = AlosFetcher(raw_dir / "alos").download_for_bbox(
+            list(cfg.aoi.bbox) if cfg.aoi.bbox else [], cfg.sentinel2.date
+        )
+        if alos_paths:
+            sar_paths = alos_paths  # ALOS overrides Sentinel-1 (better L-band penetration)
+            logger.info("ALOS PALSAR-2 SAR available (L-band priority): %s", list(alos_paths.keys()))
 
     # --- ASTER (optional) ---
     aster_files = []
@@ -123,6 +135,21 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db, cancel: "threadin
         )
         if aster_files:
             logger.info("ASTER files downloaded: %d", len(aster_files))
+
+    # --- NASA EMIT (optional) ---
+    emit_index_paths = {}
+    if "emit" in data_sources:
+        from geoprospect.ingestion.emit_fetcher import EmitFetcher
+        emit_fetcher = EmitFetcher(raw_dir / "emit")
+        emit_nc_files = emit_fetcher.download_for_bbox(
+            list(cfg.aoi.bbox) if cfg.aoi.bbox else [], cfg.sentinel2.date
+        )
+        emit_indices_dir = Path(cfg.export.output_dir) / "indices"
+        for nc_path in emit_nc_files:
+            extracted = emit_fetcher.extract_mineral_bands(nc_path, emit_indices_dir)
+            emit_index_paths.update(extracted)
+        if emit_index_paths:
+            logger.info("EMIT indices extracted: %s", list(emit_index_paths.keys()))
 
     _check_cancel(cancel, job.id)
     _set_status(job.id, JobStatus.PREPROCESSING)
