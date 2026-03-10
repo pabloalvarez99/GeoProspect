@@ -29,6 +29,7 @@ export async function apiFetch(path, options = {}) {
       : detail || res.statusText
     throw new Error(msg)
   }
+  if (res.status === 204 || res.headers.get('content-length') === '0') return null
   return res.json()
 }
 

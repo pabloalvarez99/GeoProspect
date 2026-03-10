@@ -8,7 +8,7 @@ import Spinner from '../components/Spinner'
 
 export default function Dashboard() {
   const [showWizard, setShowWizard] = useState(false)
-  const { logout, user } = useAuth()
+  const { logout } = useAuth()
   const { data: jobs = [], isLoading, refetch } = useQuery({
     queryKey: ['jobs'],
     queryFn: fetchJobs,
