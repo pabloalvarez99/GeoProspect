@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from geoprospect.api.deps import get_db, get_current_user
 from geoprospect.api.models import Job, User
+from geoprospect.api.geo_utils import add_wgs84_centroids
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +26,7 @@ router = APIRouter(prefix="/api/jobs", tags=["ai"])
 
 def _output_dir(job: Job) -> Path:
     return Path(job.data_dir) / "outputs"
+
 
 
 def _to_python(v: Any) -> Any:
@@ -85,17 +87,7 @@ def _build_job_context(job: Job) -> str:
     target_lines = []
     if gpkg.exists():
         try:
-            gdf = gpd.read_file(gpkg)
-            # Compute centroid in native (projected) CRS, then convert coordinates to WGS84
-            centroids = gdf.geometry.centroid
-            if gdf.crs and gdf.crs.to_epsg() != 4326:
-                centroids_wgs84 = gpd.GeoSeries(centroids, crs=gdf.crs).to_crs(epsg=4326)
-                gdf["lon"] = centroids_wgs84.x
-                gdf["lat"] = centroids_wgs84.y
-                gdf = gdf.to_crs(epsg=4326)
-            else:
-                gdf["lon"] = centroids.x
-                gdf["lat"] = centroids.y
+            gdf = add_wgs84_centroids(gpd.read_file(gpkg))
 
             for _, row in gdf.iterrows():
                 parts = [
@@ -292,16 +284,7 @@ def interpret_target(
     if not gpkg.exists():
         raise HTTPException(status_code=404, detail="targets.gpkg no disponible")
 
-    gdf = gpd.read_file(gpkg)
-    centroids = gdf.geometry.centroid
-    if gdf.crs and gdf.crs.to_epsg() != 4326:
-        centroids_wgs84 = gpd.GeoSeries(centroids, crs=gdf.crs).to_crs(epsg=4326)
-        gdf["lon"] = centroids_wgs84.x
-        gdf["lat"] = centroids_wgs84.y
-        gdf = gdf.to_crs(epsg=4326)
-    else:
-        gdf["lon"] = centroids.x
-        gdf["lat"] = centroids.y
+    gdf = add_wgs84_centroids(gpd.read_file(gpkg))
 
     # Find the target row
     id_col = next((c for c in ("cluster_id", "rank") if c in gdf.columns), None)

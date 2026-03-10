@@ -236,17 +236,8 @@ def get_targets(
     gpkg = _output_dir(job) / "targets.gpkg"
     if not gpkg.exists():
         raise HTTPException(status_code=404, detail="targets.gpkg not yet computed")
-    gdf = gpd.read_file(gpkg)
-    # Compute centroid in native CRS, then reproject to WGS84 for correct lon/lat
-    centroids = gdf.geometry.centroid
-    if gdf.crs and gdf.crs.to_epsg() != 4326:
-        centroids_wgs84 = gpd.GeoSeries(centroids, crs=gdf.crs).to_crs(epsg=4326)
-        gdf["lon"] = centroids_wgs84.x
-        gdf["lat"] = centroids_wgs84.y
-        gdf = gdf.to_crs(epsg=4326)
-    else:
-        gdf["lon"] = centroids.x
-        gdf["lat"] = centroids.y
+    from geoprospect.api.geo_utils import add_wgs84_centroids
+    gdf = add_wgs84_centroids(gpd.read_file(gpkg))
     return Response(content=gdf.to_json(), media_type="application/json")
 
 
