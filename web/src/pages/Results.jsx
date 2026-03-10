@@ -197,7 +197,7 @@ export default function Results() {
                   </>
                 )}
               </div>
-              <button onClick={() => nav(`/compare/${id}/`)} className="text-sm text-emerald-400 hover:text-emerald-300">
+              <button onClick={() => nav(`/compare/${id}`)} className="text-sm text-emerald-400 hover:text-emerald-300">
                 Comparar →
               </button>
             </>

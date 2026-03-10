@@ -14,11 +14,11 @@ const LAYERS = [
 ]
 
 export default function Compare() {
-  const { id1, id2: urlId2 } = useParams()
+  const { id1 } = useParams()
   const nav = useNavigate()
   const [layer1, setLayer1] = useState('prospectivity')
   const [layer2, setLayer2] = useState('prospectivity')
-  const [selectedId2, setSelectedId2] = useState(urlId2 || '')
+  const [selectedId2, setSelectedId2] = useState('')
 
   const { data: jobs = [] } = useQuery({
     queryKey: ['jobs'],
@@ -26,7 +26,7 @@ export default function Compare() {
   })
 
   const otherJobs = jobs.filter(j => j.status === 'complete' && j.id !== id1)
-  const activeId2 = selectedId2 || (urlId2 && urlId2.length > 10 ? urlId2 : '')
+  const activeId2 = selectedId2
 
   return (
     <div className="min-h-screen flex flex-col">

@@ -37,7 +37,7 @@ export default function App() {
             <Suspense fallback={<MapFallback />}><Results /></Suspense>
           </ErrorBoundary></ProtectedRoute>
         } />
-        <Route path="/compare/:id1/:id2" element={
+        <Route path="/compare/:id1" element={
           <ProtectedRoute><ErrorBoundary>
             <Suspense fallback={<MapFallback />}><Compare /></Suspense>
           </ErrorBoundary></ProtectedRoute>
