@@ -1,5 +1,6 @@
 from __future__ import annotations
 import logging
+import math
 from pathlib import Path
 import numpy as np
 import rasterio
@@ -214,4 +215,64 @@ def stack_bands(
                     dst.write(data, band_idx, window=out_win)
 
     logger.info(f"Band stack saved to {output_path} shape={target_shape}")
+    return output_path
+
+
+LANDSAT_BAND_ORDER = ["B02", "B04", "B05", "B06", "B07"]
+
+
+def stack_landsat_bands(
+    band_paths: dict[str, Path],
+    output_path: Path,
+    bbox: tuple | None = None,
+) -> Path:
+    """Stack Landsat 8/9 SR bands into multi-band GeoTIFF.
+
+    Band order: [B02(blue), B04(red), B05(NIR), B06(SWIR1), B07(SWIR2)]
+    All bands are 30m — no resampling needed.
+    """
+    from rasterio.windows import from_bounds
+
+    present = [b for b in LANDSAT_BAND_ORDER if b in band_paths]
+    if not present:
+        raise ValueError("No Landsat bands found to stack")
+
+    # Open first band to get reference CRS/transform
+    with rasterio.open(band_paths[present[0]]) as ref:
+        profile = ref.profile.copy()
+        if bbox:
+            # Reproject bbox to raster CRS
+            bounds = transform_bounds("EPSG:4326", ref.crs, *[bbox[0], bbox[1], bbox[2], bbox[3]])
+            window = from_bounds(*bounds, transform=ref.transform)
+            window = window.intersection(rasterio.windows.Window(0, 0, ref.width, ref.height))
+            transform = ref.window_transform(window)
+            width = math.ceil(window.width)
+            height = math.ceil(window.height)
+        else:
+            window = None
+            transform = ref.transform
+            width = ref.width
+            height = ref.height
+
+    profile.update(
+        count=len(present),
+        driver="GTiff",
+        dtype="float32",
+        transform=transform,
+        width=width,
+        height=height,
+        compress="deflate",
+        tiled=True,
+        blockxsize=256,
+        blockysize=256,
+    )
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with rasterio.open(output_path, "w", **profile) as dst:
+        for band_idx, band_key in enumerate(present, start=1):
+            with rasterio.open(band_paths[band_key]) as src:
+                if window:
+                    data = src.read(1, window=window).astype(np.float32)
+                else:
+                    data = src.read(1).astype(np.float32)
+                dst.write(data, band_idx)
     return output_path
