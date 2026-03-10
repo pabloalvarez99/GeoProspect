@@ -13,6 +13,11 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Dark status bar to match app theme (#030712) -->
+        <item name="android:statusBarColor">#030712</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <!-- Dark nav bar -->
+        <item name="android:navigationBarColor">#030712</item>
     </style>
 
 
