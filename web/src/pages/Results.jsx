@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { fetchJob, retryJob } from '../api/jobs'
+import { fetchJob, retryJob, deleteJob } from '../api/jobs'
 import { apiFetch, API_BASE } from '../api/client'
 import { downloadFile } from '../utils/download'
 import ProgressStream from '../components/ProgressStream'
@@ -76,6 +76,14 @@ export default function Results() {
   const [mobileTab, setMobileTab] = useState('map')
 
   const [dlOpen, setDlOpen] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
+
+  const handleCancel = async () => {
+    setCancelling(true)
+    try { await deleteJob(id) } catch { /* ignore */ }
+    refetch()
+    setCancelling(false)
+  }
 
   const { data: job, isLoading, isError, refetch } = useQuery({
     queryKey: ['job', id],
@@ -134,6 +142,15 @@ export default function Results() {
           </span>
         </div>
         <div className="flex items-center gap-3">
+          {isRunning && (
+            <button
+              onClick={handleCancel}
+              disabled={cancelling}
+              className="text-sm text-red-400 hover:text-red-300 disabled:opacity-40 transition"
+            >
+              {cancelling ? 'Cancelando…' : '✕ Cancelar'}
+            </button>
+          )}
           {quality && (
             <div className="hidden sm:flex items-center gap-2 text-xs text-gray-400">
               {quality.cloud_coverage_pct != null && (
