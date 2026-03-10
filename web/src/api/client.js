@@ -22,6 +22,11 @@ export async function apiFetch(path, options = {}) {
     throw new Error('Sin conexión — verifica tu red e intenta nuevamente')
   }
   if (!res.ok) {
+    if (res.status === 401) {
+      // Token expired — clear auth and redirect to login
+      localStorage.removeItem('gp_token')
+      window.location.href = '/login'
+    }
     const err = await res.json().catch(() => ({ detail: res.statusText }))
     const detail = err.detail
     const msg = Array.isArray(detail)
