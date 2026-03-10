@@ -1,8 +1,10 @@
 import json
 import math
+import shutil
 from pathlib import Path
 from uuid import uuid4
-from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
+from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks, UploadFile, File
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from geoprospect.api.config import DATA_DIR
@@ -129,6 +131,43 @@ def retry_job(
     db.refresh(new_job)
     background_tasks.add_task(dispatch_job, new_job.id, new_job.config, new_job.data_dir)
     return new_job
+
+
+@router.post("/{job_id}/image", status_code=204)
+async def upload_job_image(
+    job_id: str,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Upload a reference photo for a job."""
+    job = db.get(Job, job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    if job.owner_id and job.owner_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not your job")
+    img_path = Path(job.data_dir) / "photo.jpg"
+    Path(job.data_dir).mkdir(parents=True, exist_ok=True)
+    with open(img_path, "wb") as f:
+        shutil.copyfileobj(file.file, f)
+
+
+@router.get("/{job_id}/image")
+def get_job_image(
+    job_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Return the reference photo for a job."""
+    job = db.get(Job, job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    if job.owner_id and job.owner_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not your job")
+    img_path = Path(job.data_dir) / "photo.jpg"
+    if not img_path.exists():
+        raise HTTPException(status_code=404, detail="No image")
+    return FileResponse(str(img_path), media_type="image/jpeg")
 
 
 @router.delete("/{job_id}", status_code=204)
