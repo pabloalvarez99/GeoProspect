@@ -1,14 +1,15 @@
 import { useEffect } from 'react'
 import { Capacitor } from '@capacitor/core'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 
 /**
  * Handles Android hardware back button.
- * - On pages other than /dashboard: navigate back
- * - On /dashboard: minimize app (App.minimizeApp()) instead of exiting
+ * - On /dashboard or /login: minimize app instead of exiting
+ * - On all other pages: navigate back in React Router history
  */
 export function useAndroidBack() {
   const navigate = useNavigate()
+  const location = useLocation()
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return
@@ -20,11 +21,12 @@ export function useAndroidBack() {
       try {
         const mod = await import('@capacitor/app')
         App = mod.App
-        listener = await App.addListener('backButton', ({ canGoBack }) => {
-          if (canGoBack) {
-            navigate(-1)
-          } else {
+        listener = await App.addListener('backButton', () => {
+          const isRoot = location.pathname === '/dashboard' || location.pathname === '/login'
+          if (isRoot) {
             App.minimizeApp()
+          } else {
+            navigate(-1)
           }
         })
       } catch (e) {
@@ -37,5 +39,5 @@ export function useAndroidBack() {
     return () => {
       listener?.remove()
     }
-  }, [navigate])
+  }, [navigate, location.pathname])
 }
