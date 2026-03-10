@@ -26,6 +26,7 @@ def _build_config_dict(req: JobCreate) -> dict:
         "aoi": {"bbox": req.bbox},
         "sentinel2": {"tile": req.tile, "date": req.date, "cloud_cover_max": 15},
         "dem": {"source": "copdem"},
+        "data_sources": list(req.data_sources),
         "spectral_indices": {"ndvi_vegetation_threshold": req.ndvi_threshold},
         "structural": {
             "hillshade_azimuths": [315, 45, 135, 225],

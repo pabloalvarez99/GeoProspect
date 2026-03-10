@@ -27,6 +27,15 @@ function TileHint({ bbox }) {
   )
 }
 
+const DATA_SOURCES = [
+  { id: 'sentinel2',  label: 'Sentinel-2',    note: 'Principal — 10m VNIR+SWIR', required: true },
+  { id: 'landsat',    label: 'Landsat 8/9',   note: 'Índices SWIR adicionales 30m' },
+  { id: 'sentinel1',  label: 'Sentinel-1 SAR', note: 'Capa estructural SAR C-band' },
+  { id: 'aster',      label: 'ASTER',          note: 'Archivo SWIR 2000–2008 (requiere EarthData)' },
+  { id: 'emit',       label: 'EMIT',           note: 'Hiperspectral ISS 60m (requiere EarthData)' },
+  { id: 'alos',       label: 'ALOS PALSAR-2',  note: 'SAR L-band estructural (requiere EarthData)' },
+]
+
 const MINERAL_PRESETS = [
   { id: '',        label: 'Personalizado',    iron: null,  clay: null,  density: null },
   { id: 'copper',  label: 'Cobre porfídico',  iron: 0.45,  clay: 0.40,  density: 0.15 },
@@ -192,9 +201,16 @@ function WeightsStep({ form, mineral, onPreset, onWeightChange, onNdviChange, on
 export default function NewAnalysisWizard({ onClose, onCreated }) {
   const [step, setStep] = useState(0)
   const [form, setForm] = useState(FALLBACK)
+  const [sources, setSources] = useState(['sentinel2'])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [mineral, setMineral] = useState('')
+
+  function toggleSource(id) {
+    setSources(prev =>
+      prev.includes(id) ? prev.filter(s => s !== id) : [...prev, id]
+    )
+  }
 
   function handlePreset(id) {
     setMineral(id)
@@ -240,7 +256,7 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
     setLoading(true)
     setError('')
     try {
-      await createJob(form)
+      await createJob({ ...form, data_sources: sources })
       onCreated()
     } catch (e) {
       setError(e.message)
@@ -305,7 +321,27 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
               </p>
             )}
           </label>
-          <p className="text-xs text-gray-500">MDE: SRTM (automático)</p>
+          <p className="text-xs text-gray-500">MDE: COP-DEM GLO-30 (automático)</p>
+          <div>
+            <label className="block text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Fuentes de datos</label>
+            <div className="space-y-1.5">
+              {DATA_SOURCES.map(s => (
+                <label key={s.id} className={`flex items-start gap-2 p-2 rounded-lg cursor-pointer transition ${sources.includes(s.id) ? 'bg-emerald-900/30 border border-emerald-700' : 'border border-gray-700 hover:bg-gray-800'}`}>
+                  <input
+                    type="checkbox"
+                    checked={sources.includes(s.id)}
+                    onChange={() => toggleSource(s.id)}
+                    disabled={s.required}
+                    className="mt-0.5 accent-emerald-500"
+                  />
+                  <div>
+                    <p className="text-sm font-medium leading-tight">{s.label}</p>
+                    <p className="text-xs text-gray-500">{s.note}</p>
+                  </div>
+                </label>
+              ))}
+            </div>
+          </div>
         </div>
       ),
     },
@@ -323,6 +359,9 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
           <p>
             <span className="text-gray-400">Mineral objetivo:</span>{' '}
             {MINERAL_PRESETS.find(p => p.id === mineral)?.label ?? 'Personalizado'}
+          </p>
+          <p><span className="text-gray-400">Fuentes:</span>{' '}
+            {sources.map(s => DATA_SOURCES.find(d => d.id === s)?.label ?? s).join(', ')}
           </p>
           <p><span className="text-gray-400">Pesos:</span> Fe {form.weight_iron} / Ar {form.weight_clay} / Est {form.weight_density}</p>
           <p><span className="text-gray-400">Umbral NDVI:</span> {form.ndvi_threshold} · <span className="text-gray-400">Top-N:</span> {form.top_n}</p>

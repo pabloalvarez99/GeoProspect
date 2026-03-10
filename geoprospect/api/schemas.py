@@ -1,9 +1,11 @@
 from __future__ import annotations
 import re
 from datetime import datetime, date as _date
-from typing import Optional, Annotated
+from typing import Optional, Annotated, Literal
 
 from pydantic import BaseModel, field_validator, model_validator
+
+DataSource = Literal["sentinel2", "landsat", "sentinel1", "aster", "emit", "alos"]
 
 
 class JobCreate(BaseModel):
@@ -11,6 +13,7 @@ class JobCreate(BaseModel):
     tile: str
     date: str              # YYYY-MM-DD
     bbox: list[float]      # [lon_min, lat_min, lon_max, lat_max]
+    data_sources: list[DataSource] = ["sentinel2"]
     ndvi_threshold: float = 0.3
     weight_iron: float = 0.4
     weight_clay: float = 0.35
