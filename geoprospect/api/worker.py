@@ -19,7 +19,7 @@ from geoprospect.api import progress as prog
 from geoprospect.config.schema import AppConfig
 from geoprospect.core.orchestrator import Orchestrator
 from geoprospect.ingestion.aws_sentinel import Sentinel2Downloader
-from geoprospect.ingestion.dem_fetcher import DEMFetcher
+from geoprospect.ingestion.dem_fetcher import DEMFetcher, CopDEMFetcher
 import rasterio
 from geoprospect.preprocessing.band_stack import stack_bands
 from geoprospect.spectral_indices.index_stage import SpectralIndexStage
@@ -96,8 +96,12 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db, cancel: "threadin
 
     # DEM
     if cfg.aoi.bbox:
-        dem_fetcher = DEMFetcher(output_dir=raw_dir)
-        dem_fetcher.download_for_bbox(tuple(cfg.aoi.bbox))
+        raw_dem_dir = raw_dir / "dem"
+        if cfg.dem.source == "copdem":
+            dem_fetcher = CopDEMFetcher(output_dir=raw_dem_dir)
+        else:
+            dem_fetcher = DEMFetcher(output_dir=raw_dir)
+        dem_fetcher.download_for_bbox(list(cfg.aoi.bbox))
 
     _check_cancel(cancel, job.id)
     _set_status(job.id, JobStatus.PREPROCESSING)
@@ -135,7 +139,11 @@ def _run_stages(job: Job, config_json: str, data_dir: str, db, cancel: "threadin
     _set_status(job.id, JobStatus.STRUCTURAL)
     prog.push(job.id, "structural", "running", message="Computing hillshade + lineament density")
     structural_dir = out_dir / "structural"
-    dem_files = list((raw_dir / "dem").glob("*.hgt")) if (raw_dir / "dem").exists() else []
+    _dem_dir = raw_dir / "dem"
+    if _dem_dir.exists():
+        dem_files = list(_dem_dir.glob("*.tif")) or list(_dem_dir.glob("*.hgt"))
+    else:
+        dem_files = []
     if dem_files:
         orch.run_stage(StructuralAnalysisStage(
             output_dir=structural_dir,

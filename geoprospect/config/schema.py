@@ -23,7 +23,7 @@ class Sentinel2Config(BaseModel):
 
 
 class DEMConfig(BaseModel):
-    source: str = "srtm"
+    source: str = "copdem"
 
 
 class SpectralIndicesConfig(BaseModel):
