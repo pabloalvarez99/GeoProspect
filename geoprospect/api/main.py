@@ -11,8 +11,11 @@ app = FastAPI(title="GeoProspect API", version="0.1.0")
 
 _origins_env = os.getenv("ALLOWED_ORIGINS", "")
 _origins = [o.strip() for o in _origins_env.split(",") if o.strip()] or ["*"]
+# Always allow Capacitor WebView (androidScheme: 'https' → origin is https://localhost)
+if _origins != ["*"] and "https://localhost" not in _origins:
+    _origins.append("https://localhost")
 if _origins == ["*"]:
-    logger.warning("ALLOWED_ORIGINS not set — CORS is open to all origins. Set it in production.")
+    logger.warning("ALLOWED_ORIGINS not set — CORS is open to all origins.")
 else:
     logger.info("CORS allowed origins: %s", _origins)
 
@@ -85,11 +88,6 @@ def _schedule_cleanup() -> None:
             logger.warning(f"Cleanup failed (non-fatal): {e}")
 
     threading.Thread(target=_run, daemon=True).start()
-
-
-@app.get("/api/cors-check")
-def cors_check():
-    return {"allowed_origins": _origins, "raw_env": os.getenv("ALLOWED_ORIGINS", "NOT_SET")}
 
 
 @app.get("/api/health")

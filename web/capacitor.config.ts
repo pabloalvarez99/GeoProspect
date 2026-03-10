@@ -6,9 +6,11 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   server: {
     androidScheme: 'https',
-    // Uncomment for live-reload dev against Railway:
-    // url: 'https://<your-railway-url>',
-    // cleartext: false,
+  },
+  plugins: {
+    CapacitorHttp: {
+      enabled: true,
+    },
   },
   android: {
     minSdkVersion: 24,
