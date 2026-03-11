@@ -97,7 +97,7 @@ export default function Results() {
 
   const { data: quality } = useQuery({
     queryKey: ['quality', id],
-    queryFn: () => apiFetch(`/jobs/${id}/quality`),
+    queryFn: () => apiFetch(`/jobs/${id}/quality`).catch(() => null),
     retry: false,
     enabled: job?.status === 'complete',
   })
