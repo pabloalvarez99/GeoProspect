@@ -1,6 +1,6 @@
 import React from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { fetchTargets } from '../api/jobs'
+import { fetchTargets, interpretTarget } from '../api/jobs'
 import { API_BASE } from '../api/client'
 import { downloadFile } from '../utils/download'
 
@@ -75,6 +75,28 @@ export default function TargetTable({ jobId, onTargetClick }) {
   const [copiedId, setCopiedId] = React.useState(null)
   const [activeId, setActiveId] = React.useState(null)
   const [minScore, setMinScore] = React.useState(0)
+  // interpret: { [targetId]: { status: 'loading'|'done'|'error', text: string } }
+  const [interpretations, setInterpretations] = React.useState({})
+
+  const interpret = async (e, targetId) => {
+    e.stopPropagation()
+    if (interpretations[targetId]) {
+      // Toggle off if already shown
+      setInterpretations(prev => {
+        const next = { ...prev }
+        delete next[targetId]
+        return next
+      })
+      return
+    }
+    setInterpretations(prev => ({ ...prev, [targetId]: { status: 'loading' } }))
+    try {
+      const res = await interpretTarget(jobId, targetId)
+      setInterpretations(prev => ({ ...prev, [targetId]: { status: 'done', text: res.interpretation } }))
+    } catch (err) {
+      setInterpretations(prev => ({ ...prev, [targetId]: { status: 'error', text: err.message } }))
+    }
+  }
 
   const copyCoords = (e, p, id) => {
     e.stopPropagation()
@@ -156,6 +178,17 @@ export default function TargetTable({ jobId, onTargetClick }) {
                 <span className={`text-sm font-medium ${isActive ? 'text-emerald-300' : ''}`}>
                   Objetivo #{p.rank ?? p.cluster_id}
                 </span>
+                <button
+                  onClick={(e) => interpret(e, targetId)}
+                  title="Interpretar con IA"
+                  className={`text-xs px-2 py-0.5 rounded transition ml-2 shrink-0 ${
+                    interpretations[targetId]
+                      ? 'bg-purple-800/60 text-purple-300'
+                      : 'bg-gray-800 text-gray-500 hover:text-purple-300 hover:bg-purple-900/40'
+                  }`}
+                >
+                  {interpretations[targetId]?.status === 'loading' ? '…' : '🤖'}
+                </button>
                 <div className="flex gap-1 items-center">
                   {badge && (
                     <span className={`text-xs px-1.5 py-0.5 rounded ${badge.color}`} title={badge.label}>
@@ -201,6 +234,17 @@ export default function TargetTable({ jobId, onTargetClick }) {
                       </span>
                     </div>
                   ))}
+                </div>
+              )}
+
+              {/* Inline AI interpretation card */}
+              {interpretations[targetId] && interpretations[targetId].status !== 'loading' && (
+                <div className={`mt-2 text-xs rounded-lg px-3 py-2 leading-relaxed ${
+                  interpretations[targetId].status === 'error'
+                    ? 'bg-red-900/20 text-red-400'
+                    : 'bg-purple-950/40 border border-purple-900/40 text-gray-300'
+                }`}>
+                  {interpretations[targetId].text}
                 </div>
               )}
             </div>
