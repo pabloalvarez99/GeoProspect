@@ -126,19 +126,20 @@ export default function Results() {
     <div className="min-h-screen flex flex-col safe-area-top">
       <header className="flex items-center justify-between px-3 py-3 bg-gray-900 border-b border-gray-800">
         <div className="flex items-center gap-3 min-w-0">
-          <button onClick={() => nav('/dashboard')} className="text-gray-400 hover:text-white shrink-0">← Panel</button>
+          <button
+            onClick={() => nav('/dashboard')}
+            className="text-gray-500 hover:text-white shrink-0 transition flex items-center gap-1"
+            aria-label="Volver al panel"
+          >
+            ←
+          </button>
           <div className="min-w-0">
-            <h1 className="font-bold truncate">{job.name}</h1>
-            {(job.tile || job.date) && (
-              <p className="text-xs text-gray-500 font-mono mt-0.5">
-                {[job.tile, job.date].filter(Boolean).join(' · ')}
-              </p>
-            )}
+            <h1 className="font-semibold text-sm truncate">{job.name}</h1>
           </div>
-          <span className={`text-xs px-2 py-0.5 rounded-full text-white shrink-0 ${
-            job.status === 'complete' ? 'bg-emerald-600' :
-            job.status === 'failed' ? 'bg-red-600' :
-            'bg-yellow-600'
+          <span className={`text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${
+            job.status === 'complete' ? 'bg-emerald-900 text-emerald-300' :
+            job.status === 'failed'   ? 'bg-red-900 text-red-300' :
+            'bg-yellow-900/60 text-yellow-300'
           }`}>
             {STATUS_LABEL[job.status] ?? job.status}
           </span>

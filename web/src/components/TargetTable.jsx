@@ -73,6 +73,7 @@ function DownloadBtn({ jobId, fmt, filename, label, blue = false }) {
 export default function TargetTable({ jobId, onTargetClick }) {
   const [sortBy, setSortBy] = React.useState('score_mean')
   const [copiedId, setCopiedId] = React.useState(null)
+  const [activeId, setActiveId] = React.useState(null)
 
   const copyCoords = (e, p, id) => {
     e.stopPropagation()
@@ -115,15 +116,26 @@ export default function TargetTable({ jobId, onTargetClick }) {
       <div className="overflow-y-auto flex-1">
         {sorted.map((f, i) => {
           const p = f.properties
+          const targetId = p.cluster_id ?? p.rank ?? i
           const badge = dominantIndex(p)
+          const isActive = activeId === targetId
           return (
             <div
               key={i}
-              className="px-4 py-3 border-b border-gray-800 hover:bg-gray-800 cursor-pointer"
-              onClick={() => onTargetClick?.(p.lon, p.lat)}
+              className={`px-4 py-3 border-b cursor-pointer transition-colors ${
+                isActive
+                  ? 'bg-emerald-950 border-emerald-800'
+                  : 'border-gray-800 hover:bg-gray-800'
+              }`}
+              onClick={() => {
+                setActiveId(targetId)
+                onTargetClick?.(p.lon, p.lat)
+              }}
             >
               <div className="flex justify-between items-center">
-                <span className="text-sm font-medium">Objetivo #{p.rank ?? p.cluster_id}</span>
+                <span className={`text-sm font-medium ${isActive ? 'text-emerald-300' : ''}`}>
+                  Objetivo #{p.rank ?? p.cluster_id}
+                </span>
                 <div className="flex gap-1 items-center">
                   {badge && (
                     <span className={`text-xs px-1.5 py-0.5 rounded ${badge.color}`} title={badge.label}>
