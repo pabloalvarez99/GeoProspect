@@ -7,27 +7,18 @@ import { apiFetch, fetchConfig } from '../api/client'
 
 // ─── constants ───────────────────────────────────────────────────────────────
 
-const DATA_SOURCES = [
-  { id: 'sentinel2',  label: 'Sentinel-2',     note: 'Principal — 10m VNIR+SWIR', required: true },
-  { id: 'landsat',    label: 'Landsat 8/9',    note: 'Índices SWIR adicionales 30m' },
-  { id: 'sentinel1',  label: 'Sentinel-1 SAR', note: 'Capa estructural SAR C-band' },
-  { id: 'aster',      label: 'ASTER',          note: 'Archivo SWIR 2000–2008 (requiere EarthData)' },
-  { id: 'emit',       label: 'EMIT',           note: 'Hiperspectral ISS 60m (requiere EarthData)' },
-  { id: 'alos',       label: 'ALOS PALSAR-2',  note: 'SAR L-band estructural (requiere EarthData)' },
-]
-
 const MINERAL_PRESETS = [
-  { id: '',        label: 'Personalizado',   iron: null,  clay: null,  density: null },
-  { id: 'copper',  label: 'Cobre porfídico', iron: 0.45,  clay: 0.40,  density: 0.15 },
-  { id: 'iron',    label: 'Hierro',          iron: 0.70,  clay: 0.15,  density: 0.15 },
-  { id: 'gold',    label: 'Oro epitermal',   iron: 0.35,  clay: 0.30,  density: 0.35 },
-  { id: 'lithium', label: 'Litio / Salares', iron: 0.15,  clay: 0.70,  density: 0.15 },
+  { id: 'copper',  label: '🟤 Cobre porfídico', iron: 0.45, clay: 0.40, density: 0.15 },
+  { id: 'iron',    label: '🔴 Hierro',           iron: 0.70, clay: 0.15, density: 0.15 },
+  { id: 'gold',    label: '🟡 Oro epitermal',    iron: 0.35, clay: 0.30, density: 0.35 },
+  { id: 'lithium', label: '⚪ Litio / Salares',  iron: 0.15, clay: 0.70, density: 0.15 },
+  { id: '',        label: '⚙️ Personalizado',    iron: null, clay: null, density: null },
 ]
 
 const FALLBACK = {
   name: '',
-  tile: '',         // populated by scene selection
-  date: '',         // populated by scene selection
+  tile: '',
+  date: '',
   bbox: [-71.5, -31.5, -70.0, -29.5],
   ndvi_threshold: 0.3,
   weight_iron: 0.40,
@@ -36,6 +27,13 @@ const FALLBACK = {
   score_threshold: 0.65,
   top_n: 10,
   min_area_ha: 1.0,
+}
+
+function fmtDate(iso) {
+  if (!iso) return ''
+  const [y, m, d] = iso.split('-')
+  const months = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic']
+  return `${+d} ${months[+m - 1]} ${y}`
 }
 
 function isoDate(d) { return d.toISOString().slice(0, 10) }
@@ -107,53 +105,13 @@ function AoiBboxMap({ bbox, onBboxChange }) {
 
   return (
     <div className="relative mt-2">
-      <div ref={containerRef} className="w-full h-44 rounded-lg overflow-hidden border border-gray-700" />
+      <div ref={containerRef} className="w-full h-52 rounded-lg overflow-hidden border border-gray-700" />
       {onBboxChange && (
         <button type="button" onClick={captureView}
-          className="absolute bottom-2 right-2 bg-gray-900/85 text-emerald-400 text-xs px-2 py-1 rounded border border-emerald-700 hover:bg-gray-800 backdrop-blur-sm">
-          Capturar vista
+          className="absolute bottom-2 right-2 bg-gray-900/85 text-emerald-400 text-xs px-3 py-1.5 rounded-lg border border-emerald-700 hover:bg-gray-800 backdrop-blur-sm font-medium">
+          Usar esta zona
         </button>
       )}
-    </div>
-  )
-}
-
-function WeightsStep({ form, mineral, onPreset, onWeightChange, onNdviChange, onTopNChange }) {
-  const total = +(form.weight_iron + form.weight_clay + form.weight_density).toFixed(4)
-  return (
-    <div className="space-y-4">
-      <div>
-        <label className="block text-sm text-gray-400 mb-1">Mineral objetivo</label>
-        <select value={mineral} onChange={e => onPreset(e.target.value)} className="w-full bg-gray-800 rounded px-3 py-2 text-sm">
-          {MINERAL_PRESETS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
-        </select>
-      </div>
-      {[['Óxido de Hierro','weight_iron'],['Mineral de Arcilla','weight_clay'],['Densidad Estructural','weight_density']].map(([lbl, key]) => (
-        <label key={key} className="block">
-          <div className="flex justify-between text-sm">
-            <span className="text-gray-400">{lbl}</span>
-            <span>{form[key].toFixed(2)}</span>
-          </div>
-          <input type="range" min="0" max="1" step="0.05" value={form[key]}
-            onChange={e => onWeightChange(key, e.target.value)} className="w-full accent-emerald-500" />
-        </label>
-      ))}
-      <div className={`text-xs ${Math.abs(total - 1) < 0.05 ? 'text-gray-500' : 'text-red-400'}`}>
-        Suma de pesos: {total.toFixed(2)}{Math.abs(total - 1) >= 0.05 ? ' (debe ser 1.00)' : ''}
-      </div>
-      <label className="block">
-        <div className="flex justify-between text-sm">
-          <span className="text-gray-400">Umbral NDVI (vegetación)</span>
-          <span>{form.ndvi_threshold.toFixed(2)}</span>
-        </div>
-        <input type="range" min="0" max="1" step="0.05" value={form.ndvi_threshold}
-          onChange={e => onNdviChange(+e.target.value)} className="w-full accent-emerald-500" />
-      </label>
-      <label className="block">
-        <span className="text-sm text-gray-400">Top-N Objetivos</span>
-        <input type="number" min="1" max="50" value={form.top_n}
-          onChange={e => onTopNChange(+e.target.value)} className="w-full bg-gray-800 rounded px-3 py-1 text-sm mt-1" />
-      </label>
     </div>
   )
 }
@@ -161,35 +119,19 @@ function WeightsStep({ form, mineral, onPreset, onWeightChange, onNdviChange, on
 // ─── main wizard ─────────────────────────────────────────────────────────────
 
 export default function NewAnalysisWizard({ onClose, onCreated }) {
-  const [step, setStep]     = useState(0)
-  const [form, setForm]     = useState(FALLBACK)
-  const [sources, setSources]   = useState(['sentinel2'])
-  const [mineral, setMineral]   = useState('')
-  const [loading, setLoading]   = useState(false)
-  const [error, setError]       = useState('')
+  const [step, setStep]   = useState(0)
+  const [form, setForm]   = useState(FALLBACK)
+  const [mineral, setMineral] = useState('copper')
+  const [showWeights, setShowWeights] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
   // Scene search state
-  const today90 = isoDate(new Date(Date.now() - 90 * 86400_000))
   const todayStr = isoDate(new Date())
-  const [dateFrom, setDateFrom]         = useState(today90)
-  const [dateTo, setDateTo]             = useState(todayStr)
-  const [cloudMax, setCloudMax]         = useState(20)
-  const [scenes, setScenes]             = useState(null)   // null = not searched yet
+  const [scenes, setScenes]         = useState(null)   // null = not yet searched
   const [scenesLoading, setScenesLoading] = useState(false)
   const [scenesError, setScenesError]   = useState('')
   const [selectedScene, setSelectedScene] = useState(null)
-
-  function toggleSource(id) {
-    setSources(prev => prev.includes(id) ? prev.filter(s => s !== id) : [...prev, id])
-  }
-
-  function handlePreset(id) {
-    setMineral(id)
-    const p = MINERAL_PRESETS.find(m => m.id === id)
-    if (p?.iron !== null) setForm(f => ({ ...f, weight_iron: p.iron, weight_clay: p.clay, weight_density: p.density }))
-  }
-
-  function handleWeightChange(key, val) { setMineral(''); setForm(f => ({ ...f, [key]: +val })) }
 
   const { data: cfg } = useQuery({ queryKey: ['config'], queryFn: fetchConfig })
   useEffect(() => {
@@ -206,21 +148,32 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cfg])
 
-  // ── scene search ────────────────────────────────────────────────────────
-  async function handleSearchScenes() {
+  // ── auto-search when entering step 1 ───────────────────────────────────────
+  useEffect(() => {
+    if (step !== 1) return
+    searchScenes()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step])
+
+  async function searchScenes(expandMonths = 6) {
     setScenesLoading(true)
     setScenesError('')
     setScenes(null)
     setSelectedScene(null)
     setForm(f => ({ ...f, tile: '', date: '' }))
     try {
+      const dateFrom = isoDate(new Date(Date.now() - expandMonths * 30 * 86400_000))
       const [lonMin, latMin, lonMax, latMax] = form.bbox
       const data = await apiFetch(
-        `/scenes?bbox=${lonMin},${latMin},${lonMax},${latMax}&date_from=${dateFrom}&date_to=${dateTo}&cloud_max=${cloudMax}`
+        `/scenes?bbox=${lonMin},${latMin},${lonMax},${latMax}&date_from=${dateFrom}&date_to=${todayStr}&cloud_max=30`
       )
       setScenes(data)
+      // Auto-expand range if no results
+      if (data.length === 0 && expandMonths < 18) {
+        searchScenes(expandMonths + 6)
+      }
     } catch (e) {
-      setScenesError(e.message)
+      setScenesError('No se pudo conectar al catálogo de imágenes. ' + e.message)
       setScenes([])
     } finally {
       setScenesLoading(false)
@@ -232,17 +185,20 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
     setForm(f => ({ ...f, tile: s.tile, date: s.date }))
   }
 
-  // ── validation ──────────────────────────────────────────────────────────
-  const tileOk = /^\d{2}[A-Z][A-Z]{2}$/.test(form.tile)
-  const dateOk = form.date >= '2015-06-23' && form.date <= todayStr
-  const sceneReady = tileOk && dateOk   // true if either scene selected or manual valid
-  const weightsOk = Math.abs(form.weight_iron + form.weight_clay + form.weight_density - 1.0) < 0.05
+  function handlePreset(id) {
+    setMineral(id)
+    const p = MINERAL_PRESETS.find(m => m.id === id)
+    if (p?.iron !== null) setForm(f => ({ ...f, weight_iron: p.iron, weight_clay: p.clay, weight_density: p.density }))
+  }
+
+  // initialize with copper preset weights
+  useEffect(() => { handlePreset('copper') }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handleLaunch() {
     setLoading(true)
     setError('')
     try {
-      await createJob({ ...form, data_sources: sources })
+      await createJob({ ...form, data_sources: ['sentinel2'] })
       onCreated()
     } catch (e) {
       setError(e.message)
@@ -251,168 +207,178 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
     }
   }
 
-  // ── step definitions ────────────────────────────────────────────────────
+  // ── validation ─────────────────────────────────────────────────────────────
+  const sceneReady  = /^\d{2}[A-Z][A-Z]{2}$/.test(form.tile) && form.date >= '2015-06-23'
+  const weightsOk   = Math.abs(form.weight_iron + form.weight_clay + form.weight_density - 1.0) < 0.05
+
+  // ── step definitions ────────────────────────────────────────────────────────
   const steps = [
     {
-      title: 'AOI',
+      title: 'Zona de análisis',
       content: (
-        <div className="space-y-3">
+        <div className="space-y-4">
           <label className="block">
             <span className="text-sm text-gray-400">Nombre del proyecto</span>
-            <input className="w-full bg-gray-800 rounded px-3 py-2 text-sm mt-1"
-              value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
+            <input
+              className="w-full bg-gray-800 rounded-lg px-3 py-2.5 text-sm mt-1 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              placeholder="Ej: Prospección Norte Coquimbo"
+              value={form.name}
+              onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
+            />
           </label>
-          <label className="block">
-            <span className="text-sm text-gray-400">Área de interés [lon_min, lat_min, lon_max, lat_max]</span>
-            <div className="grid grid-cols-2 gap-2 mt-1">
-              {['Lon min','Lat min','Lon max','Lat max'].map((lbl, i) => (
-                <input key={i} type="number" step="0.01" className="bg-gray-800 rounded px-2 py-1 text-sm"
-                  placeholder={lbl} value={form.bbox[i]}
-                  onChange={e => { const bbox = [...form.bbox]; bbox[i] = +e.target.value; setForm(f => ({ ...f, bbox })) }} />
-              ))}
-            </div>
-          </label>
-          <AoiBboxMap bbox={form.bbox} onBboxChange={bbox => setForm(f => ({ ...f, bbox }))} />
+
+          <div>
+            <span className="text-sm text-gray-400">Área de interés</span>
+            <p className="text-xs text-gray-600 mt-0.5">Navega el mapa y presiona <em>Usar esta zona</em> para capturar el área.</p>
+            <AoiBboxMap bbox={form.bbox} onBboxChange={bbox => setForm(f => ({ ...f, bbox }))} />
+            <p className="text-xs text-gray-600 mt-1 font-mono">
+              [{form.bbox.map(v => v.toFixed(2)).join(', ')}]
+            </p>
+          </div>
         </div>
       ),
     },
     {
-      title: 'Imagen',
+      title: 'Imagen satelital',
       content: (
         <div className="space-y-3">
-          {/* Date range + cloud cover */}
-          <div className="grid grid-cols-2 gap-2">
-            <label className="block">
-              <span className="text-xs text-gray-400">Desde</span>
-              <input type="date" min="2015-06-23" max={todayStr}
-                className="w-full bg-gray-800 rounded px-2 py-1 text-sm mt-1"
-                value={dateFrom} onChange={e => setDateFrom(e.target.value)} />
-            </label>
-            <label className="block">
-              <span className="text-xs text-gray-400">Hasta</span>
-              <input type="date" min="2015-06-23" max={todayStr}
-                className="w-full bg-gray-800 rounded px-2 py-1 text-sm mt-1"
-                value={dateTo} onChange={e => setDateTo(e.target.value)} />
-            </label>
-          </div>
-
-          <label className="block">
-            <div className="flex justify-between text-xs">
-              <span className="text-gray-400">Nubosidad máxima</span>
-              <span className="text-white">{cloudMax}%</span>
-            </div>
-            <input type="range" min="5" max="80" step="5" value={cloudMax}
-              onChange={e => setCloudMax(+e.target.value)} className="w-full accent-emerald-500" />
-          </label>
-
-          <button type="button" onClick={handleSearchScenes} disabled={scenesLoading}
-            className="w-full py-2 rounded-lg bg-blue-700 hover:bg-blue-600 disabled:opacity-40 text-sm font-medium transition">
-            {scenesLoading ? 'Buscando…' : '🔍 Buscar imágenes disponibles'}
-          </button>
-
-          {scenesError && <p className="text-red-400 text-xs">{scenesError}</p>}
-
-          {scenes !== null && scenes.length === 0 && !scenesError && (
-            <p className="text-gray-500 text-sm text-center py-1">
-              Sin imágenes para este período. Amplía el rango de fechas o sube la nubosidad máxima.
-            </p>
-          )}
-
-          {scenes && scenes.length > 0 && (
-            <div className="space-y-1 max-h-48 overflow-y-auto pr-1">
-              <p className="text-xs text-gray-500 mb-1">Selecciona una imagen ({scenes.length} disponibles)</p>
-              {scenes.map(s => {
-                const active = selectedScene?.tile === s.tile && selectedScene?.date === s.date
-                return (
-                  <button key={`${s.tile}-${s.date}`} type="button" onClick={() => selectScene(s)}
-                    className={`w-full text-left px-3 py-2 rounded-lg text-sm flex items-center justify-between transition border ${active ? 'bg-emerald-900/40 border-emerald-500' : 'border-gray-700 hover:bg-gray-800'}`}>
-                    <span>
-                      <span className="font-mono text-emerald-400 mr-2">{s.tile}</span>
-                      <span className="text-gray-300">{s.date}</span>
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <CloudBadge pct={s.cloud_cover} />
-                      {active && <span className="text-emerald-400 text-xs">✓</span>}
-                    </div>
-                  </button>
-                )
-              })}
+          {scenesLoading && (
+            <div className="flex flex-col items-center gap-3 py-8 text-gray-400">
+              <svg className="animate-spin h-8 w-8 text-emerald-500" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+              </svg>
+              <span className="text-sm">Buscando imágenes disponibles…</span>
             </div>
           )}
 
-          {/* Manual fallback */}
-          <details className="border border-gray-700 rounded-lg">
-            <summary className="px-3 py-2 text-xs text-gray-500 cursor-pointer hover:text-gray-300 select-none">
-              Introducir tile y fecha manualmente
-            </summary>
-            <div className="px-3 pb-3 pt-1 space-y-2">
-              <p className="text-xs text-gray-500">Útil si conoces el tile MGRS y la fecha exacta de la imagen.</p>
-              <label className="block">
-                <span className="text-xs text-gray-400">Tile MGRS (ej: 19JCH)</span>
-                <input className="w-full bg-gray-800 rounded px-3 py-1 text-sm mt-1 font-mono uppercase"
-                  placeholder="19JCH" value={form.tile}
-                  onChange={e => { setSelectedScene(null); setForm(f => ({ ...f, tile: e.target.value.toUpperCase() })) }} />
-                {form.tile && !tileOk && <p className="text-xs text-red-400 mt-1">Formato: 2 dígitos + 3 letras mayúsculas</p>}
-              </label>
-              <label className="block">
-                <span className="text-xs text-gray-400">Fecha exacta del pasaje</span>
-                <input type="date" className="w-full bg-gray-800 rounded px-3 py-1 text-sm mt-1"
-                  value={form.date}
-                  onChange={e => { setSelectedScene(null); setForm(f => ({ ...f, date: e.target.value })) }} />
-              </label>
-            </div>
-          </details>
-
-          {sceneReady && (
-            <div className="flex items-center gap-2 text-sm bg-emerald-900/20 border border-emerald-800 rounded-lg px-3 py-2">
-              <span className="text-emerald-400">✓</span>
-              <span className="font-mono text-emerald-300">{form.tile}</span>
-              <span className="text-gray-400">·</span>
-              <span className="text-gray-300">{form.date}</span>
-              {selectedScene && <CloudBadge pct={selectedScene.cloud_cover} />}
+          {scenesError && !scenesLoading && (
+            <div className="bg-red-900/20 border border-red-800 rounded-lg p-3 text-sm text-red-300">
+              {scenesError}
+              <button type="button" onClick={() => searchScenes()} className="block mt-2 text-xs text-red-400 underline">
+                Reintentar
+              </button>
             </div>
           )}
 
-          {/* Data sources */}
-          <div className="pt-1">
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Fuentes adicionales</p>
-            <div className="space-y-1.5">
-              {DATA_SOURCES.map(s => (
-                <label key={s.id} className={`flex items-start gap-2 p-2 rounded-lg cursor-pointer transition ${sources.includes(s.id) ? 'bg-emerald-900/30 border border-emerald-700' : 'border border-gray-700 hover:bg-gray-800'}`}>
-                  <input type="checkbox" checked={sources.includes(s.id)} onChange={() => toggleSource(s.id)}
-                    disabled={s.required} className="mt-0.5 accent-emerald-500" />
-                  <div>
-                    <p className="text-sm font-medium leading-tight">{s.label}</p>
-                    <p className="text-xs text-gray-500">{s.note}</p>
-                  </div>
-                </label>
-              ))}
+          {!scenesLoading && scenes !== null && scenes.length === 0 && !scenesError && (
+            <div className="text-center py-6 text-gray-400">
+              <p className="text-2xl mb-2">🛰️</p>
+              <p className="text-sm">Sin imágenes disponibles para esta zona.</p>
+              <button type="button" onClick={() => searchScenes(18)} className="mt-3 text-xs text-emerald-400 underline">
+                Buscar en período mayor
+              </button>
             </div>
-          </div>
+          )}
+
+          {!scenesLoading && scenes && scenes.length > 0 && (
+            <>
+              <p className="text-sm text-gray-400">
+                {selectedScene
+                  ? 'Imagen seleccionada ✓ — puedes elegir otra:'
+                  : 'Elige la imagen más reciente con menor nubosidad:'}
+              </p>
+              <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
+                {scenes.map(s => {
+                  const active = selectedScene?.tile === s.tile && selectedScene?.date === s.date
+                  return (
+                    <button key={`${s.tile}-${s.date}`} type="button" onClick={() => selectScene(s)}
+                      className={`w-full text-left px-4 py-3 rounded-xl text-sm flex items-center justify-between transition border ${active ? 'bg-emerald-900/40 border-emerald-500' : 'border-gray-700 hover:bg-gray-800'}`}>
+                      <div>
+                        <p className={`font-medium ${active ? 'text-emerald-300' : 'text-white'}`}>
+                          {fmtDate(s.date)}
+                        </p>
+                        <p className="text-xs text-gray-500 mt-0.5">Sentinel-2</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <CloudBadge pct={s.cloud_cover} />
+                        {active && <span className="text-emerald-400 text-lg">✓</span>}
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            </>
+          )}
+
+          {sceneReady && selectedScene && (
+            <div className="bg-emerald-900/20 border border-emerald-800 rounded-lg px-4 py-2.5 text-sm flex items-center gap-3">
+              <span className="text-emerald-400 text-lg">✓</span>
+              <div>
+                <p className="text-emerald-300 font-medium">{fmtDate(selectedScene.date)}</p>
+                <p className="text-xs text-gray-500">Nubosidad: {selectedScene.cloud_cover}%</p>
+              </div>
+            </div>
+          )}
         </div>
       ),
     },
     {
-      title: 'Parámetros',
-      content: <WeightsStep form={form} mineral={mineral} onPreset={handlePreset}
-        onWeightChange={handleWeightChange}
-        onNdviChange={v => setForm(f => ({ ...f, ndvi_threshold: v }))}
-        onTopNChange={v => setForm(f => ({ ...f, top_n: v }))} />,
+      title: 'Tipo de mineral',
+      content: (
+        <div className="space-y-4">
+          <p className="text-sm text-gray-400">¿Qué mineral estás buscando?</p>
+          <div className="space-y-2">
+            {MINERAL_PRESETS.map(p => (
+              <button key={p.id} type="button" onClick={() => handlePreset(p.id)}
+                className={`w-full text-left px-4 py-3 rounded-xl border transition ${mineral === p.id ? 'bg-emerald-900/40 border-emerald-500' : 'border-gray-700 hover:bg-gray-800'}`}>
+                <p className={`font-medium text-sm ${mineral === p.id ? 'text-emerald-300' : 'text-white'}`}>{p.label}</p>
+              </button>
+            ))}
+          </div>
+
+          {mineral === '' && (
+            <div className="space-y-2 pt-1">
+              {[['Óxido de Hierro', 'weight_iron'], ['Mineral de Arcilla', 'weight_clay'], ['Densidad Estructural', 'weight_density']].map(([lbl, key]) => (
+                <label key={key} className="block">
+                  <div className="flex justify-between text-xs text-gray-400 mb-1">
+                    <span>{lbl}</span><span>{form[key].toFixed(2)}</span>
+                  </div>
+                  <input type="range" min="0" max="1" step="0.05" value={form[key]}
+                    onChange={e => setForm(f => ({ ...f, [key]: +e.target.value }))}
+                    className="w-full accent-emerald-500" />
+                </label>
+              ))}
+              <p className={`text-xs ${weightsOk ? 'text-gray-500' : 'text-red-400'}`}>
+                Suma: {(form.weight_iron + form.weight_clay + form.weight_density).toFixed(2)} {weightsOk ? '✓' : '(debe ser 1.00)'}
+              </p>
+            </div>
+          )}
+        </div>
+      ),
     },
     {
       title: 'Confirmar',
       content: (
-        <div className="space-y-2 text-sm">
-          <p><span className="text-gray-400">Nombre:</span> {form.name}</p>
-          <p><span className="text-gray-400">Imagen:</span> <span className="font-mono">{form.tile}</span> · {form.date}
-            {selectedScene && <span className="ml-2"><CloudBadge pct={selectedScene.cloud_cover} /></span>}
+        <div className="space-y-3">
+          <div className="bg-gray-800 rounded-xl p-4 space-y-2 text-sm">
+            <div className="flex justify-between">
+              <span className="text-gray-400">Proyecto</span>
+              <span className="font-medium">{form.name}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-400">Imagen</span>
+              <span>{fmtDate(form.date)} · <span className="text-gray-500">{selectedScene?.cloud_cover}% ☁</span></span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-400">Mineral</span>
+              <span>{MINERAL_PRESETS.find(p => p.id === mineral)?.label ?? 'Personalizado'}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-400">Zona</span>
+              <span className="font-mono text-xs text-gray-400">[{form.bbox.map(v => v.toFixed(2)).join(', ')}]</span>
+            </div>
+          </div>
+
+          <p className="text-xs text-gray-600 text-center">
+            El análisis tarda aproximadamente 5–15 minutos en completarse.
           </p>
-          <p><span className="text-gray-400">BBox:</span> <span className="font-mono text-xs">[{form.bbox.map(v => v.toFixed(2)).join(', ')}]</span></p>
-          <p><span className="text-gray-400">Mineral:</span> {MINERAL_PRESETS.find(p => p.id === mineral)?.label ?? 'Personalizado'}</p>
-          <p><span className="text-gray-400">Fuentes:</span> {sources.map(s => DATA_SOURCES.find(d => d.id === s)?.label ?? s).join(', ')}</p>
-          <p><span className="text-gray-400">Pesos:</span> Fe {form.weight_iron} / Ar {form.weight_clay} / Est {form.weight_density}</p>
-          <p><span className="text-gray-400">Umbral NDVI:</span> {form.ndvi_threshold} · <span className="text-gray-400">Top-N:</span> {form.top_n}</p>
-          {error && <p className="text-red-400">{error}</p>}
+
+          {error && (
+            <div className="bg-red-900/20 border border-red-800 rounded-lg p-3 text-sm text-red-300">
+              {error}
+            </div>
+          )}
         </div>
       ),
     },
@@ -424,40 +390,52 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
     (step !== 1 || sceneReady) &&
     (step !== 2 || weightsOk)
 
+  const isLast = step === 3
+
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-      <div className="bg-gray-900 rounded-xl w-full max-w-lg shadow-2xl flex flex-col max-h-[90vh]">
-        <div className="flex items-center justify-between px-4 sm:px-8 pt-6 pb-4 shrink-0">
-          <h2 className="text-lg font-bold">Nuevo Análisis — {steps[step].title}</h2>
-          <div className="flex gap-1">
+      <div className="bg-gray-900 rounded-2xl w-full max-w-lg shadow-2xl flex flex-col max-h-[90vh]">
+        {/* Header */}
+        <div className="px-6 pt-6 pb-4 shrink-0">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-lg font-bold">Nuevo Análisis</h2>
+            <button onClick={onClose} className="text-gray-500 hover:text-gray-300 text-xl leading-none">×</button>
+          </div>
+          {/* Progress bar */}
+          <div className="flex gap-1.5 items-center">
             {steps.map((s, i) => (
-              <div key={i} className={`w-2 h-2 rounded-full ${i === step ? 'bg-emerald-400' : i < step ? 'bg-emerald-700' : 'bg-gray-700'}`} />
+              <div key={i} className={`h-1 flex-1 rounded-full transition-all ${i <= step ? 'bg-emerald-500' : 'bg-gray-700'}`} />
             ))}
           </div>
+          <p className="text-xs text-gray-500 mt-2">Paso {step + 1} de {steps.length} — {steps[step].title}</p>
         </div>
 
-        <div className="overflow-y-auto px-4 sm:px-8 pb-6 flex-1">{steps[step].content}</div>
+        {/* Content */}
+        <div className="overflow-y-auto px-6 pb-6 flex-1">
+          {steps[step].content}
+        </div>
 
-        <div className="flex justify-between px-4 sm:px-8 pb-6 pt-4 border-t border-gray-800 shrink-0">
-          <button onClick={onClose} className="text-gray-500 text-sm hover:text-gray-300">Cancelar</button>
-          <div className="flex gap-2">
-            {step > 0 && (
-              <button onClick={() => setStep(s => s - 1)} className="px-4 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 text-sm">
-                Atrás
-              </button>
-            )}
-            {step < 3 ? (
-              <button onClick={() => setStep(s => s + 1)} disabled={!canNext}
-                className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm disabled:opacity-40">
-                Siguiente
-              </button>
-            ) : (
-              <button onClick={handleLaunch} disabled={loading}
-                className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm disabled:opacity-40">
-                {loading ? 'Lanzando…' : 'Lanzar Análisis'}
-              </button>
-            )}
-          </div>
+        {/* Footer */}
+        <div className="flex justify-between items-center px-6 pb-6 pt-4 border-t border-gray-800 shrink-0">
+          {step > 0 ? (
+            <button onClick={() => setStep(s => s - 1)} className="text-gray-400 text-sm hover:text-gray-200 flex items-center gap-1">
+              ← Atrás
+            </button>
+          ) : (
+            <button onClick={onClose} className="text-gray-500 text-sm hover:text-gray-300">Cancelar</button>
+          )}
+
+          {isLast ? (
+            <button onClick={handleLaunch} disabled={loading}
+              className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-semibold disabled:opacity-40 transition">
+              {loading ? 'Lanzando…' : '🚀 Lanzar Análisis'}
+            </button>
+          ) : (
+            <button onClick={() => setStep(s => s + 1)} disabled={!canNext}
+              className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-semibold disabled:opacity-40 transition">
+              Siguiente →
+            </button>
+          )}
         </div>
       </div>
     </div>
