@@ -105,7 +105,16 @@ export default function Results() {
     queryFn: () => apiFetch(`/jobs/${id}/quality`).catch(() => null),
     retry: false,
     throwOnError: false,
-    staleTime: Infinity,        // quality.json never changes once written
+    staleTime: Infinity,
+    enabled: job?.status === 'complete',
+  })
+
+  const { data: aiStatus } = useQuery({
+    queryKey: ['aiStatus', id],
+    queryFn: () => apiFetch(`/jobs/${id}/ai/status`).catch(() => null),
+    retry: false,
+    throwOnError: false,
+    staleTime: 60_000,
     enabled: job?.status === 'complete',
   })
 
@@ -224,20 +233,28 @@ export default function Results() {
                   </>
                 )}
               </div>
-              <button
-                onClick={() => setShowReport(true)}
-                className="text-sm text-purple-400 hover:text-purple-300 transition hidden sm:block"
-                title="Generar informe geológico con IA"
-              >
-                📄 Informe IA
-              </button>
-              <button
-                onClick={() => setShowChat(v => !v)}
-                className={`text-sm transition hidden sm:block ${showChat ? 'text-emerald-300' : 'text-emerald-400 hover:text-emerald-300'}`}
-                title="Asistente geológico IA"
-              >
-                🤖 Chat IA
-              </button>
+              {aiStatus?.available ? (
+                <>
+                  <button
+                    onClick={() => setShowReport(true)}
+                    className="text-sm text-purple-400 hover:text-purple-300 transition hidden sm:block"
+                    title="Generar informe geológico con IA"
+                  >
+                    📄 Informe IA
+                  </button>
+                  <button
+                    onClick={() => setShowChat(v => !v)}
+                    className={`text-sm transition hidden sm:block ${showChat ? 'text-emerald-300' : 'text-emerald-400 hover:text-emerald-300'}`}
+                    title="Asistente geológico IA"
+                  >
+                    🤖 Chat IA
+                  </button>
+                </>
+              ) : aiStatus && !aiStatus.available ? (
+                <span className="text-xs text-gray-600 hidden sm:block" title="ANTHROPIC_API_KEY no configurada">
+                  IA no disponible
+                </span>
+              ) : null}
               <button onClick={() => nav(`/compare/${id}`)} className="text-sm text-gray-400 hover:text-white transition">
                 Comparar →
               </button>
