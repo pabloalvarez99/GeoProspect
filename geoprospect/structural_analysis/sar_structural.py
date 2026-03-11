@@ -24,7 +24,7 @@ def sar_to_structural_density(
 ) -> Path:
     """Compute VV/VH ratio → normalize → Canny edges → Gaussian KDE → structural density."""
     from scipy.ndimage import gaussian_filter
-    from skimage.filters import canny
+    from skimage.feature import canny
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -68,7 +68,6 @@ def fuse_density_rasters(path_a: Path, path_b: Path, output_path: Path, weight_a
         db = src.read(1).astype(np.float32)
         # Resample b to match a's shape if needed
         if db.shape != da.shape:
-            import rasterio.transform
             from rasterio.warp import reproject
             db_aligned = np.zeros_like(da)
             reproject(

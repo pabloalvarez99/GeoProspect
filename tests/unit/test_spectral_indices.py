@@ -97,3 +97,57 @@ def test_index_stage_cloud_logging_exception_caught(tmp_path):
         result = stage.process()
 
     assert result.stage_name == "spectral_indices"
+
+
+# ---------------------------------------------------------------------------
+# SpectralIndexStage — Landsat path (lines 38, 115-144)
+# ---------------------------------------------------------------------------
+
+def _make_stack(path, n_bands, h=16, w=16, value=1000):
+    """Write a synthetic n-band uint16 GeoTIFF."""
+    import rasterio as _rio
+    from rasterio.transform import from_bounds
+    transform = from_bounds(0, 0, 1, 1, w, h)
+    with _rio.open(str(path), "w", driver="GTiff", height=h, width=w,
+                   count=n_bands, dtype="uint16", crs="EPSG:4326", transform=transform) as dst:
+        for i in range(1, n_bands + 1):
+            dst.write(np.full((h, w), value, dtype=np.uint16), i)
+
+
+def test_spectral_index_stage_expected_outputs_with_landsat(tmp_path):
+    """expected_outputs includes hydroxyl + ferrous when landsat_stack_path is set."""
+    from geoprospect.spectral_indices.index_stage import SpectralIndexStage
+    stage = SpectralIndexStage(
+        output_dir=tmp_path / "out",
+        band_stack_path=tmp_path / "stack.tif",
+        landsat_stack_path=tmp_path / "ls.tif",
+    )
+    names = {p.name for p in stage.expected_outputs()}
+    assert "hydroxyl.tif" in names
+    assert "ferrous.tif" in names
+    assert len(names) == 5
+
+
+def test_spectral_index_stage_runs_landsat_indices(tmp_path):
+    """process() produces hydroxyl.tif and ferrous.tif when landsat_stack_path provided."""
+    from geoprospect.spectral_indices.index_stage import SpectralIndexStage
+
+    s2_stack = tmp_path / "s2_stack.tif"
+    ls_stack = tmp_path / "ls_stack.tif"
+    out_dir = tmp_path / "indices"
+
+    _make_stack(s2_stack, n_bands=5, value=1000)
+    # Landsat 5-band stack: B02=1, B04=2, B05=3, B06=4, B07=5
+    _make_stack(ls_stack, n_bands=5, value=800)
+
+    stage = SpectralIndexStage(
+        output_dir=out_dir,
+        band_stack_path=s2_stack,
+        landsat_stack_path=ls_stack,
+    )
+    result = stage.process()
+
+    assert result.stage_name == "spectral_indices"
+    assert (out_dir / "hydroxyl.tif").exists()
+    assert (out_dir / "ferrous.tif").exists()
+    assert (out_dir / "ndvi.tif").exists()
