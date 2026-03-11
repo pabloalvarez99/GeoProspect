@@ -21,6 +21,7 @@ export default function Dashboard() {
   const { data: jobs = [], isLoading, refetch } = useQuery({
     queryKey: ['jobs'],
     queryFn: fetchJobs,
+    refetchOnWindowFocus: false,
     refetchInterval: (query) => {
       const data = query.state.data ?? []
       const hasActive = data.some(j => !['complete', 'failed'].includes(j.status))

@@ -15,8 +15,9 @@ const AIReportPanel = lazy(() => import('../components/AIReportPanel'))
 function FailedView({ error, onNew, onRetry }) {
   const [showDetails, setShowDetails] = useState(false)
   const [retrying, setRetrying] = useState(false)
-  const firstLine = error?.split('\n')[0] || 'Unknown error'
+  const firstLine = error?.split('\n')[0] || 'Error desconocido'
   const isCancelled = error === 'Cancelled by user'
+  const hasStack = !isCancelled && error?.includes('\n')
 
   const handleRetry = async () => {
     setRetrying(true)
@@ -24,42 +25,48 @@ function FailedView({ error, onNew, onRetry }) {
   }
 
   return (
-    <div className="m-auto max-w-lg p-8 text-center">
-      <div className="text-4xl mb-4">{isCancelled ? '🛑' : '⚠️'}</div>
-      <p className="font-semibold text-lg text-red-400">
-        {isCancelled ? 'Análisis cancelado' : 'Pipeline falló'}
+    <div className="m-auto max-w-md p-8 text-center">
+      <div className={`w-16 h-16 mx-auto mb-4 rounded-2xl flex items-center justify-center text-3xl ${
+        isCancelled ? 'bg-gray-800' : 'bg-red-950'
+      }`}>
+        {isCancelled ? '🛑' : '⚠️'}
+      </div>
+      <p className="font-semibold text-base text-gray-200">
+        {isCancelled ? 'Análisis cancelado' : 'El análisis falló'}
       </p>
       {!isCancelled && (
-        <p className="text-sm text-gray-400 mt-2 font-mono bg-gray-800 rounded px-3 py-2">
+        <p className="text-sm text-red-400 mt-2 font-mono bg-red-950/30 border border-red-900/40 rounded-lg px-4 py-2.5">
           {firstLine}
         </p>
       )}
-      {!isCancelled && error && error.includes('\n') && (
+      {hasStack && (
         <button
           onClick={() => setShowDetails(v => !v)}
-          className="text-xs text-gray-500 hover:text-gray-300 mt-2 transition"
+          className="text-xs text-gray-600 hover:text-gray-400 mt-2 transition"
         >
-          {showDetails ? '▲ Ocultar detalles' : '▼ Ver detalles'}
+          {showDetails ? '▲ Ocultar traza' : '▼ Ver traza completa'}
         </button>
       )}
       {showDetails && (
-        <pre className="mt-2 text-left text-xs text-gray-500 bg-gray-900 rounded p-3 overflow-auto max-h-48 whitespace-pre-wrap">
+        <pre className="mt-2 text-left text-xs text-gray-600 bg-gray-900 border border-gray-800 rounded-lg p-3 overflow-auto max-h-48 whitespace-pre-wrap">
           {error}
         </pre>
       )}
       <div className="flex gap-3 justify-center mt-6">
-        <button
-          onClick={handleRetry}
-          disabled={retrying}
-          className="text-sm bg-blue-700 hover:bg-blue-600 disabled:opacity-50 px-4 py-2 rounded-lg transition"
-        >
-          {retrying ? 'Reintentando…' : '↺ Reintentar'}
-        </button>
+        {!isCancelled && (
+          <button
+            onClick={handleRetry}
+            disabled={retrying}
+            className="text-sm bg-gray-800 hover:bg-gray-700 border border-gray-700 disabled:opacity-50 px-4 py-2 rounded-xl transition"
+          >
+            {retrying ? 'Reintentando…' : '↺ Reintentar'}
+          </button>
+        )}
         <button
           onClick={onNew}
-          className="text-sm bg-emerald-700 hover:bg-emerald-600 px-4 py-2 rounded-lg transition"
+          className="text-sm bg-emerald-700 hover:bg-emerald-600 px-4 py-2 rounded-xl transition"
         >
-          ← Nuevo Análisis
+          Nuevo análisis
         </button>
       </div>
     </div>
@@ -94,6 +101,7 @@ export default function Results() {
     queryKey: ['job', id],
     queryFn: () => fetchJob(id),
     retry: false,
+    refetchOnWindowFocus: false,
     refetchInterval: (query) => {
       const s = query.state.data?.status
       return s === 'complete' || s === 'failed' ? false : 3000
