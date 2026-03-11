@@ -104,6 +104,8 @@ export default function Results() {
     queryKey: ['quality', id],
     queryFn: () => apiFetch(`/jobs/${id}/quality`).catch(() => null),
     retry: false,
+    throwOnError: false,
+    staleTime: Infinity,        // quality.json never changes once written
     enabled: job?.status === 'complete',
   })
 

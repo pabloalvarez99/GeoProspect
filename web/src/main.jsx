@@ -10,7 +10,13 @@ function AppWithQuery() {
   const toast = useToast()
   const [queryClient] = useState(() => new QueryClient({
     queryCache: new QueryCache({
-      onError: (error) => toast(error.message || 'Request failed'),
+      // Suppress expected errors for queries that handle their own 404s silently.
+      // 'quality' queries use .catch(() => null) but this provides a second layer.
+      onError: (error, query) => {
+        const key = query.queryKey[0]
+        if (key === 'quality') return
+        toast(error.message || 'Error inesperado')
+      },
     }),
   }))
   return (
