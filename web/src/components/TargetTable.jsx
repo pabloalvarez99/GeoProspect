@@ -74,6 +74,7 @@ export default function TargetTable({ jobId, onTargetClick }) {
   const [sortBy, setSortBy] = React.useState('score_mean')
   const [copiedId, setCopiedId] = React.useState(null)
   const [activeId, setActiveId] = React.useState(null)
+  const [minScore, setMinScore] = React.useState(0)
 
   const copyCoords = (e, p, id) => {
     e.stopPropagation()
@@ -92,26 +93,45 @@ export default function TargetTable({ jobId, onTargetClick }) {
   })
 
   const features = data?.features || []
-  const sorted = [...features].sort((a, b) => {
-    const va = a.properties[sortBy] ?? a.properties.score_mean ?? 0
-    const vb = b.properties[sortBy] ?? b.properties.score_mean ?? 0
-    return vb - va
-  })
+  const sorted = [...features]
+    .filter(f => (f.properties.score_mean ?? 0) >= minScore)
+    .sort((a, b) => {
+      const va = a.properties[sortBy] ?? a.properties.score_mean ?? 0
+      const vb = b.properties[sortBy] ?? b.properties.score_mean ?? 0
+      return vb - va
+    })
 
   return (
     <div className="w-full sm:w-72 bg-gray-900 border-l border-gray-800 flex flex-col">
-      <div className="p-4 border-b border-gray-800">
-        <h3 className="font-semibold text-sm">Objetivos de Exploración</h3>
-        <p className="text-xs text-gray-400 mt-1">{features.length} zonas identificadas</p>
+      <div className="p-4 border-b border-gray-800 space-y-2">
+        <div className="flex items-center justify-between">
+          <h3 className="font-semibold text-sm">Objetivos</h3>
+          <span className="text-xs text-gray-500">
+            {sorted.length}{sorted.length !== features.length ? `/${features.length}` : ''} zonas
+          </span>
+        </div>
         <select
           value={sortBy}
           onChange={e => setSortBy(e.target.value)}
-          className="mt-2 w-full bg-gray-800 text-xs rounded px-2 py-1"
+          className="w-full bg-gray-800 text-xs rounded px-2 py-1.5 border border-gray-700"
         >
           {SORT_OPTIONS.map(o => (
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
         </select>
+        {features.length > 0 && (
+          <div>
+            <div className="flex justify-between text-xs text-gray-500 mb-1">
+              <span>Mín. prospectividad</span>
+              <span className="font-mono">{minScore.toFixed(2)}</span>
+            </div>
+            <input
+              type="range" min="0" max="0.95" step="0.05" value={minScore}
+              onChange={e => setMinScore(+e.target.value)}
+              className="w-full accent-emerald-500"
+            />
+          </div>
+        )}
       </div>
       <div className="overflow-y-auto flex-1">
         {sorted.map((f, i) => {
