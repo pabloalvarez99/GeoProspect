@@ -8,15 +8,21 @@ import { apiFetch, fetchConfig } from '../api/client'
 // ─── constants ───────────────────────────────────────────────────────────────
 
 const MINERAL_PRESETS = [
-  { id: 'copper',  label: '🟤 Cobre porfídico', iron: 0.45, clay: 0.40, density: 0.15 },
-  { id: 'iron',    label: '🔴 Hierro',           iron: 0.70, clay: 0.15, density: 0.15 },
-  { id: 'gold',    label: '🟡 Oro epitermal',    iron: 0.35, clay: 0.30, density: 0.35 },
-  { id: 'lithium', label: '⚪ Litio / Salares',  iron: 0.15, clay: 0.70, density: 0.15 },
-  { id: '',        label: '⚙️ Personalizado',    iron: null, clay: null, density: null },
+  { id: 'copper',  label: '🟤 Cobre porfídico', desc: 'Alteración argílica + óxidos de hierro, Coquimbo', iron: 0.45, clay: 0.40, density: 0.15 },
+  { id: 'iron',    label: '🔴 Hierro (IOCG)',   desc: 'Alta firma de óxidos de hierro y magnetita',       iron: 0.70, clay: 0.15, density: 0.15 },
+  { id: 'gold',    label: '🟡 Oro epitermal',   desc: 'Zonas de alteración + control estructural',         iron: 0.35, clay: 0.30, density: 0.35 },
+  { id: 'lithium', label: '⚪ Litio / Salares', desc: 'Minerales de arcilla en salares y cuencas',         iron: 0.15, clay: 0.70, density: 0.15 },
+  { id: '',        label: '⚙️ Personalizado',   desc: 'Ajusta los pesos manualmente',                      iron: null, clay: null, density: null },
 ]
 
+const MONTHS_ES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic']
+function autoName() {
+  const d = new Date()
+  return `Prospección ${d.getDate()} ${MONTHS_ES[d.getMonth()]} ${d.getFullYear()}`
+}
+
 const FALLBACK = {
-  name: '',
+  name: autoName(),
   tile: '',
   date: '',
   bbox: [-71.5, -31.5, -70.0, -29.5],
@@ -323,6 +329,7 @@ export default function NewAnalysisWizard({ onClose, onCreated }) {
               <button key={p.id} type="button" onClick={() => handlePreset(p.id)}
                 className={`w-full text-left px-4 py-3 rounded-xl border transition ${mineral === p.id ? 'bg-emerald-900/40 border-emerald-500' : 'border-gray-700 hover:bg-gray-800'}`}>
                 <p className={`font-medium text-sm ${mineral === p.id ? 'text-emerald-300' : 'text-white'}`}>{p.label}</p>
+                <p className="text-xs text-gray-500 mt-0.5">{p.desc}</p>
               </button>
             ))}
           </div>

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, lazy, Suspense } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { fetchJob, retryJob, deleteJob } from '../api/jobs'
@@ -8,6 +8,9 @@ import ProgressStream from '../components/ProgressStream'
 import MapViewer from '../components/MapViewer'
 import TargetTable from '../components/TargetTable'
 import Spinner from '../components/Spinner'
+
+const AIChatPanel   = lazy(() => import('../components/AIChatPanel'))
+const AIReportPanel = lazy(() => import('../components/AIReportPanel'))
 
 function FailedView({ error, onNew, onRetry }) {
   const [showDetails, setShowDetails] = useState(false)
@@ -77,6 +80,8 @@ export default function Results() {
 
   const [dlOpen, setDlOpen] = useState(false)
   const [cancelling, setCancelling] = useState(false)
+  const [showChat, setShowChat] = useState(false)
+  const [showReport, setShowReport] = useState(false)
 
   const handleCancel = async () => {
     setCancelling(true)
@@ -217,7 +222,21 @@ export default function Results() {
                   </>
                 )}
               </div>
-              <button onClick={() => nav(`/compare/${id}`)} className="text-sm text-emerald-400 hover:text-emerald-300">
+              <button
+                onClick={() => setShowReport(true)}
+                className="text-sm text-purple-400 hover:text-purple-300 transition hidden sm:block"
+                title="Generar informe geológico con IA"
+              >
+                📄 Informe IA
+              </button>
+              <button
+                onClick={() => setShowChat(v => !v)}
+                className={`text-sm transition hidden sm:block ${showChat ? 'text-emerald-300' : 'text-emerald-400 hover:text-emerald-300'}`}
+                title="Asistente geológico IA"
+              >
+                🤖 Chat IA
+              </button>
+              <button onClick={() => nav(`/compare/${id}`)} className="text-sm text-gray-400 hover:text-white transition">
                 Comparar →
               </button>
             </>
@@ -267,6 +286,12 @@ export default function Results() {
                   setMobileTab('map')
                 }} />
               </div>
+              {/* AI Chat side panel — desktop only, slides in */}
+              {showChat && (
+                <Suspense fallback={null}>
+                  <AIChatPanel jobId={id} onClose={() => setShowChat(false)} />
+                </Suspense>
+              )}
             </div>
           </div>
         ) : (
@@ -280,6 +305,13 @@ export default function Results() {
           />
         )}
       </div>
+
+      {/* AI Report modal */}
+      {showReport && (
+        <Suspense fallback={null}>
+          <AIReportPanel jobId={id} jobName={job.name} onClose={() => setShowReport(false)} />
+        </Suspense>
+      )}
     </div>
   )
 }

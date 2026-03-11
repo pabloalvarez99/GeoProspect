@@ -167,6 +167,27 @@ const MapViewer = memo(function MapViewer({ jobId, bbox, compareMode = false, on
         },
       })
 
+      // Popup on target click
+      const popup = new maplibregl.Popup({ closeButton: false, offset: 8, className: 'gp-popup' })
+      map.on('click', 'targets-fill', (e) => {
+        const p = e.features[0]?.properties
+        if (!p) return
+        const rank = p.rank ?? p.cluster_id
+        const score = p.score_mean != null ? (+p.score_mean).toFixed(3) : '—'
+        const area  = p.area_ha != null ? `${(+p.area_ha).toFixed(1)} ha` : ''
+        popup.setLngLat(e.lngLat)
+          .setHTML(`
+            <div style="font-family:sans-serif;font-size:12px;color:#d1fae5;background:#111827;padding:8px 10px;border-radius:8px;border:1px solid #1f2937;min-width:120px;">
+              <div style="font-weight:700;font-size:13px;margin-bottom:4px;">Objetivo #${rank}</div>
+              <div style="color:#6b7280;">Prospectividad: <span style="color:#34d399;font-weight:600;">${score}</span></div>
+              ${area ? `<div style="color:#6b7280;margin-top:2px;">${area}</div>` : ''}
+            </div>
+          `)
+          .addTo(map)
+      })
+      map.on('mouseenter', 'targets-fill', () => { map.getCanvas().style.cursor = 'pointer' })
+      map.on('mouseleave', 'targets-fill', () => { map.getCanvas().style.cursor = '' })
+
       // Auto-fit to the actual data extent (targets bbox), overriding the broad AOI bbox
       const bounds = geojsonBounds(geojson)
       if (bounds) {
