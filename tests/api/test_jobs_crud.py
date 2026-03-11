@@ -46,7 +46,7 @@ def setup_module():
 def teardown_module():
     import os
     test_engine.dispose()
-    app.dependency_overrides.clear()
+    app.dependency_overrides.pop(deps.get_db, None)
     for fname in ("test_jobs.db", "test_jobs.db-shm", "test_jobs.db-wal"):
         try:
             if os.path.exists(fname):
